@@ -90,8 +90,15 @@ terreno:          ## Processa o MDT do PE3D (baixe antes; o alvo explica como)
 
 cotas:            ## Amostra o MDT sob cada footprint e desfaz a base plana
 	docker compose exec web python /pipeline/09_cotas.py
+	docker compose exec -e PGPASSWORD=recife web psql -h db -U recife -d recife -f /pipeline/10_aplicar_cotas.sql
+
+tiles-terreno:    ## Gera os ladrilhos de relevo para o Cesium
+	docker compose --profile ferramentas run --rm ctb bash /pipeline/11_tiles_terreno.sh
+
+relevo: terreno cotas tiles-terreno   ## MDT -> cotas corrigidas -> relevo na tela
+	@echo "Relevo pronto. Recarregue a aplicacao."
 
 pipeline: dados importar transformar   ## Roda o pipeline inteiro
-	@echo "Pipeline concluido."
+	@echo "Pipeline concluido. Para o relevo (opcional): make relevo"
 
-.PHONY: dados importar transformar terreno cotas pipeline
+.PHONY: dados importar transformar terreno cotas tiles-terreno relevo pipeline

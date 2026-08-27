@@ -111,5 +111,19 @@ services:
     depends_on:
       - web
 
+  # Gerador de ladrilhos de terreno (quantized-mesh) para o Cesium.
+  # Roda sob demanda via `make tiles-terreno`; o profile impede que suba junto
+  # com o resto no `docker compose up`.
+  ctb:
+    image: tumgis/ctb-quantized-mesh
+    container_name: recife3d-ctb
+    profiles: ["ferramentas"]
+    volumes:
+      - ./dados:/dados
+      - ./pipeline:/pipeline
+    # A imagem traz entrypoint próprio (ctb-tile). Anulado para podermos chamar
+    # o script do pipeline em vez da ferramenta direto.
+    entrypoint: [""]
+
 volumes:
   pgdata:

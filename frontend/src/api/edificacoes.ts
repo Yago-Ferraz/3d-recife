@@ -16,6 +16,8 @@ export interface Edificacao {
   bairro: string | null;
   altura_m: string;
   cota_terreno: string;
+  cota_terreno_pcr: string | null;
+  declividade_pct: string | null;
   cota_topo: string;
   area_m2: string;
   endereco: string | null;

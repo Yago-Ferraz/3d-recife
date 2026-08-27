@@ -387,3 +387,8 @@ body,
   font-size: 11px;
   color: #6e7681;
 }
+
+.detalhes .correcao dt,
+.detalhes .correcao dd {
+  color: #7ee787;
+}

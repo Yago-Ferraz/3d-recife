@@ -26,6 +26,12 @@ export function Detalhes({ id, onFechar }: { id: number; onFechar: () => void })
   // fisicamente mas não está no cadastro de lotes da Prefeitura.
   const semLote = dados !== null && dados.dsqfl.length < 14;
 
+  // Quanto a cota amostrada no MDT do PE3D difere da que a Prefeitura publicou.
+  const correcao =
+    dados?.cota_terreno_pcr != null
+      ? Number(dados.cota_terreno) - Number(dados.cota_terreno_pcr)
+      : null;
+
   return (
     <aside className="detalhes">
       <button className="fechar" type="button" onClick={onFechar} aria-label="Fechar">
@@ -58,6 +64,21 @@ export function Detalhes({ id, onFechar }: { id: number; onFechar: () => void })
               <dt>Cota do terreno</dt>
               <dd>{num(dados.cota_terreno, " m")}</dd>
             </div>
+            {correcao !== null && Math.abs(correcao) >= 0.01 && (
+              <div className="correcao">
+                <dt>Correção pelo LiDAR</dt>
+                <dd title={`O cadastro dizia ${dados.cota_terreno_pcr} m`}>
+                  {correcao > 0 ? "+" : ""}
+                  {correcao.toFixed(2)} m
+                </dd>
+              </div>
+            )}
+            {dados.declividade_pct !== null && (
+              <div>
+                <dt>Declividade do lote</dt>
+                <dd>{num(dados.declividade_pct, "%")}</dd>
+              </div>
+            )}
             <div>
               <dt>Cota do topo</dt>
               <dd>{num(dados.cota_topo, " m")}</dd>
