@@ -1,18 +1,20 @@
 import * as Cesium from "cesium";
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { CAMADAS_BASE } from "./camadasBase";
 
-/** Troca a imagem de fundo sem mexer no resto da cena. */
+/**
+ * Troca a imagem de fundo.
+ *
+ * A camada base é sempre a de índice 0. Em vez de adicionar uma e remover a
+ * outra — o que dependia de ordem entre efeitos e deixava a pilha vazia se
+ * algo saísse fora de sequência — removemos a de baixo e inserimos a nova na
+ * mesma posição, num passo só.
+ */
 export function useCamadaBase(
   viewerRef: React.RefObject<Cesium.Viewer | null>,
   pronto: boolean,
   id: string,
 ) {
-  // Guarda a camada que ESTE hook criou. Remover por índice era frágil: o
-  // efeito do terreno roda em separado e o React não garante ordem entre eles,
-  // então o índice 1 nem sempre era a camada antiga — e a imagem sumia.
-  const atual = useRef<Cesium.ImageryLayer | null>(null);
-
   useEffect(() => {
     const viewer = viewerRef.current;
     if (!pronto || !viewer || viewer.isDestroyed()) return;
@@ -21,23 +23,13 @@ export function useCamadaBase(
     if (!camada) return;
 
     const camadas = viewer.imageryLayers;
-    const nova = Cesium.ImageryLayer.fromProviderAsync(
-      Promise.resolve(camada.criar()),
-      {},
-    );
-    camadas.add(nova, 0);
+    const antiga = camadas.length > 0 ? camadas.get(0) : null;
 
-    const anterior = atual.current;
-    atual.current = nova;
-    if (anterior && camadas.contains(anterior)) camadas.remove(anterior, true);
+    camadas.addImageryProvider(camada.criar(), 0);
+    if (antiga) camadas.remove(antiga, true);
 
-    return () => {
-      // Só remove no desmonte se ainda for a camada corrente; numa troca
-      // rápida, o efeito seguinte já assumiu a responsabilidade.
-      if (atual.current === nova && !viewer.isDestroyed() && camadas.contains(nova)) {
-        camadas.remove(nova, true);
-        atual.current = null;
-      }
-    };
+    // Sem cleanup: a camada base nunca deve ser removida sozinha, senão o
+    // globo fica sem textura. A próxima execução deste efeito é que a
+    // substitui.
   }, [viewerRef, pronto, id]);
 }
