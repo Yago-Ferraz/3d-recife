@@ -1,0 +1,108 @@
+{
+  "_comentario": [
+    "Manifesto das fontes de dados do projeto Recife 3D.",
+    "",
+    "Este arquivo é a ÚNICA fonte de verdade sobre de onde vêm os dados.",
+    "O ingestor (pipeline/ingestor.py) lê daqui — nenhuma URL fica escrita em código.",
+    "Quem clonar o repositório roda o ingestor e obtém exatamente as mesmas bases.",
+    "",
+    "Campo 'fase': o ingestor baixa só até a fase pedida. Não faz sentido baixar",
+    "256 MB de endereço e pavimentos na Fase 1, quando eles só serão usados na 3."
+  ],
+
+  "portais": {
+    "recife": {
+      "nome": "Portal de Dados Abertos da Cidade do Recife",
+      "api": "https://dados.recife.pe.gov.br/api/3/action/package_show",
+      "licenca": "ODbL — Open Database License",
+      "atribuicao": "Prefeitura do Recife / SEINFRA / EMPREL",
+      "verificar_ssl": false,
+      "_nota_ssl": "O certificado de alguns domínios da PCR não valida em cliente padrão. Verificação desligada apenas para este portal."
+    }
+  },
+
+  "recursos": [
+    {
+      "apelido": "edificacoes3d",
+      "portal": "recife",
+      "dataset": "area-urbana",
+      "resource_id": "b014a450-1e3d-4515-9d30-d5a21fe392b9",
+      "arquivo": "edificacoes-3d.zip",
+      "bytes": 97595760,
+      "fase": 1,
+      "obrigatorio": true,
+      "descricao": "Base principal: 523.547 edificações com contorno, cota do terreno e altura derivada de LiDAR",
+      "camada_interna": "Edificacoes 3D.geojson",
+      "nota": "A altura do prédio é o campo MDS (= MDE - MDT). Ver dados/AUDITORIA.md — a nomenclatura não segue a convenção da literatura."
+    },
+    {
+      "apelido": "bairros",
+      "portal": "recife",
+      "dataset": "area-urbana",
+      "resource_id": "5c67ce14-1799-40c4-a37c-9daa04d1761c",
+      "arquivo": "bairros-do-recife.geojson",
+      "bytes": 2182385,
+      "fase": 1,
+      "obrigatorio": true,
+      "descricao": "Limites dos bairros — usado para recortar a área de desenvolvimento e preencher o campo bairro de cada edificação"
+    },
+    {
+      "apelido": "edificacoes_lotes",
+      "portal": "recife",
+      "dataset": "area-urbana",
+      "resource_id": "76280b81-d3d3-4719-b686-8adb58e57b7f",
+      "arquivo": "edificacoes-lotes.geojson",
+      "bytes": 84208543,
+      "fase": 3,
+      "obrigatorio": true,
+      "descricao": "Área construída por lote, com endereço completo (campo nmendComp) — junta com a base 3D pela chave DSQFL"
+    },
+    {
+      "apelido": "edificacoes_pavimentos",
+      "portal": "recife",
+      "dataset": "area-urbana",
+      "resource_id": "319077bd-4ec7-4e06-8544-c36a5077b47a",
+      "arquivo": "edificacoes-pavimentos.geojson",
+      "bytes": 172368434,
+      "fase": 3,
+      "obrigatorio": true,
+      "descricao": "Um registro POR PAVIMENTO — dá a contagem de andares e, na Fase 6, os recuos para empilhamento realista"
+    },
+    {
+      "apelido": "lotes",
+      "portal": "recife",
+      "dataset": "area-urbana",
+      "resource_id": "c41ee0d0-bb33-4380-8809-2e9082d79ab0",
+      "arquivo": "lotes.geojson",
+      "bytes": 136947752,
+      "fase": 3,
+      "obrigatorio": false,
+      "descricao": "Lotes cadastrais — contexto e atributos adicionais"
+    },
+    {
+      "apelido": "recursos_hidricos",
+      "portal": "recife",
+      "dataset": "area-urbana",
+      "resource_id": "dc655db0-6b58-4334-8d72-1ef666de4b86",
+      "arquivo": "recursos-hidricos.geojson",
+      "bytes": null,
+      "fase": 7,
+      "obrigatorio": false,
+      "descricao": "Rios, riachos e lagoas — opcional, para desenhar a água em 3D ou para análise de alagamento"
+    }
+  ],
+
+  "manuais": [
+    {
+      "apelido": "pe3d_mdt",
+      "nome": "PE3D — Modelo Digital de Terreno (chão nu)",
+      "url": "https://pe3d.pe.gov.br/mapa.php",
+      "fase": 5,
+      "automatizavel": false,
+      "motivo": "O portal do PE3D exige interação/cadastro — não há API pública de download. Existe um plugin de QGIS que automatiza: https://plugins.qgis.org/plugins/pe3d_downloader/",
+      "destino": "dados/brutos/pe3d/",
+      "descricao": "Necessário para gerar o terreno próprio do Cesium. Baixar apenas o MDT recortado no município do Recife.",
+      "nota": "As cotas são ortométricas (referidas ao geoide). Converter para elipsoidal usando o MAPGEO do IBGE antes de usar no Cesium."
+    }
+  ]
+}
