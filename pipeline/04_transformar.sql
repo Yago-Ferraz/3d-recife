@@ -34,7 +34,14 @@ SELECT
     NULL,   -- endereço: vem na fase 3, por join de DSQFL
     NULL,   -- pavimentos: idem
     'pcr',
-    e.geom
+    -- 25 feições vêm com auto-interseção ("ring self-intersection"). Não quebram
+    -- a carga, mas fazem função espacial falhar depois — inclusive a extrusão.
+    -- ST_MakeValid pode devolver uma coleção mista; ST_CollectionExtract(...,3)
+    -- fica só com os polígonos, e ST_Multi garante o tipo da coluna.
+    CASE
+        WHEN ST_IsValid(e.geom) THEN e.geom
+        ELSE ST_Multi(ST_CollectionExtract(ST_MakeValid(e.geom), 3))
+    END
 FROM staging_edif3d e
 -- Join espacial: qual bairro contém o centro do prédio.
 -- ST_PointOnSurface e não ST_Centroid: o centroide de um polígono em "L" ou em
