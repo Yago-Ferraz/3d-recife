@@ -1,16 +1,18 @@
 import * as Cesium from "cesium";
-import { useEffect, useRef, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 
-const RECIFE = { lon: -34.88, lat: -8.05, altura: 4000 };
+const RECIFE = { lon: -34.895, lat: -8.125, altura: 2500 };
 
 /**
  * Cria o Viewer do Cesium uma única vez e devolve a referência a ele.
  *
  * O viewer NUNCA é estado do React: quem manda no canvas, na câmera e no loop
- * de renderização é o Cesium.
+ * de renderização é o Cesium. `pronto` existe só para avisar os outros hooks
+ * que a referência já foi preenchida.
  */
 export function useCesiumViewer(container: RefObject<HTMLDivElement | null>) {
   const viewerRef = useRef<Cesium.Viewer | null>(null);
+  const [pronto, setPronto] = useState(false);
 
   useEffect(() => {
     if (!container.current || viewerRef.current) return;
@@ -36,21 +38,19 @@ export function useCesiumViewer(container: RefObject<HTMLDivElement | null>) {
     });
 
     viewer.camera.setView({
-      destination: Cesium.Cartesian3.fromDegrees(
-        RECIFE.lon,
-        RECIFE.lat,
-        RECIFE.altura,
-      ),
-      orientation: { heading: 0, pitch: Cesium.Math.toRadians(-40), roll: 0 },
+      destination: Cesium.Cartesian3.fromDegrees(RECIFE.lon, RECIFE.lat, RECIFE.altura),
+      orientation: { heading: 0, pitch: Cesium.Math.toRadians(-35), roll: 0 },
     });
 
     viewerRef.current = viewer;
+    setPronto(true);
 
     return () => {
+      setPronto(false);
       viewer.destroy();
       viewerRef.current = null;
     };
   }, [container]);
 
-  return viewerRef;
+  return { viewerRef, pronto };
 }

@@ -1,28 +1,98 @@
-import { useEffect, useState } from "react";
+import type { Estatisticas } from "../cesium/useEdificacoes";
 
-export function Painel() {
-  const [total, setTotal] = useState<number | null>(null);
-  const [erro, setErro] = useState<string | null>(null);
+const LIMITES = [1000, 4000, 10000, 25000];
 
-  useEffect(() => {
-    fetch("/api/edificacoes/?limit=1")
-      .then((r) => r.json())
-      .then((d) => setTotal(d.count))
-      .catch((e) => setErro(String(e)));
-  }, []);
+const LEGENDA = [
+  { cor: "#d62828", texto: "acima de 80 m" },
+  { cor: "#f77f00", texto: "30 a 80 m" },
+  { cor: "#fcbf49", texto: "12 a 30 m" },
+  { cor: "#8ecae6", texto: "até 12 m" },
+];
 
+interface Props {
+  mostrar: boolean;
+  onMostrar: (v: boolean) => void;
+  limite: number;
+  onLimite: (v: number) => void;
+  stats: Estatisticas | null;
+  carregando: boolean;
+}
+
+export function Painel({ mostrar, onMostrar, limite, onLimite, stats, carregando }: Props) {
   return (
     <aside className="painel">
       <h1>Recife 3D</h1>
-      <dl>
-        <dt>Edificações no banco</dt>
-        <dd>
-          {erro ? <span className="erro">API sem resposta</span> : total?.toLocaleString("pt-BR") ?? "…"}
-        </dd>
-      </dl>
-      <p className="credito">
-        Dados: Prefeitura do Recife (ODbL) · Imagem: OpenStreetMap
-      </p>
+
+      <section>
+        <label className="chave">
+          <input type="checkbox" checked={mostrar} onChange={(e) => onMostrar(e.target.checked)} />
+          <span>Mostrar edificações</span>
+        </label>
+
+        <div className="grupo">
+          <span className="rotulo">Fonte</span>
+          <div className="opcoes">
+            <button className="opcao ativa" type="button">
+              PostGIS ao vivo
+            </button>
+            <button className="opcao" type="button" disabled title="Disponível quando os tiles forem gerados">
+              3D Tiles
+            </button>
+          </div>
+        </div>
+
+        <div className="grupo">
+          <span className="rotulo">Limite por consulta</span>
+          <select value={limite} onChange={(e) => onLimite(Number(e.target.value))}>
+            {LIMITES.map((n) => (
+              <option key={n} value={n}>
+                {n.toLocaleString("pt-BR")} prédios
+              </option>
+            ))}
+          </select>
+        </div>
+      </section>
+
+      <section className="medidor">
+        <span className="rotulo">Desempenho {carregando && <em>buscando…</em>}</span>
+        {stats?.foraDeAlcance ? (
+          <p className="aviso">Aproxime a câmera para carregar as edificações.</p>
+        ) : stats ? (
+          <table>
+            <tbody>
+              <tr>
+                <th>Desenhados</th>
+                <td>{stats.desenhados.toLocaleString("pt-BR")}</td>
+              </tr>
+              <tr>
+                <th>Busca</th>
+                <td>{stats.msBusca} ms</td>
+              </tr>
+              <tr>
+                <th>Desenho</th>
+                <td className={stats.msDesenho > 500 ? "ruim" : undefined}>{stats.msDesenho} ms</td>
+              </tr>
+              <tr>
+                <th>Resposta</th>
+                <td>{(stats.bytes / 1024 / 1024).toFixed(2)} MB</td>
+              </tr>
+            </tbody>
+          </table>
+        ) : (
+          <p className="aviso">—</p>
+        )}
+      </section>
+
+      <section className="legenda">
+        {LEGENDA.map((l) => (
+          <div key={l.cor}>
+            <i style={{ background: l.cor }} />
+            {l.texto}
+          </div>
+        ))}
+      </section>
+
+      <p className="credito">Dados: Prefeitura do Recife (ODbL) · Imagem: OpenStreetMap</p>
     </aside>
   );
 }

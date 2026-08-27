@@ -15,3 +15,10 @@ djangorestframework
 # para o caso de você rodar o runserver direto na porta 8000 e abrir o
 # index.html de outro lugar — aí a origem difere e o browser exige os headers.
 django-cors-headers
+
+# Documentação OpenAPI/Swagger gerada a partir dos serializers e viewsets do DRF.
+drf-spectacular
+
+# Profiler de requisições: tempo, número de queries e o SQL de cada uma.
+# Ligado apenas em DEBUG — ele grava cada request no banco e custa caro.
+django-silk

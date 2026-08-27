@@ -22,41 +22,139 @@ body,
   top: 16px;
   left: 16px;
   z-index: 1;
-  min-width: 220px;
-  padding: 16px 18px;
+  width: 250px;
+  padding: 16px;
   border: 1px solid #30363d;
   border-radius: 10px;
-  background: rgba(13, 17, 23, 0.88);
-  backdrop-filter: blur(6px);
+  background: rgba(13, 17, 23, 0.9);
+  backdrop-filter: blur(8px);
+  font-size: 13px;
 }
 
 .painel h1 {
-  font-size: 15px;
-  letter-spacing: 0.04em;
+  font-size: 14px;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: #8ecae6;
 }
 
-.painel dt {
-  margin-top: 14px;
-  font-size: 11px;
+.painel section {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid #21262d;
+}
+
+.rotulo {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 10px;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.06em;
   color: #8b949e;
 }
 
-.painel dd {
-  font-size: 26px;
+.rotulo em {
+  color: #d29922;
+  font-style: normal;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.chave {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.grupo {
+  margin-top: 14px;
+}
+
+.opcoes {
+  display: flex;
+  gap: 6px;
+}
+
+.opcao {
+  flex: 1;
+  padding: 6px 4px;
+  border: 1px solid #30363d;
+  border-radius: 6px;
+  background: transparent;
+  color: #8b949e;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.opcao.ativa {
+  border-color: #1f6feb;
+  background: #132b52;
+  color: #cae8ff;
+}
+
+.opcao:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.painel select {
+  width: 100%;
+  padding: 6px;
+  border: 1px solid #30363d;
+  border-radius: 6px;
+  background: #0d1117;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+}
+
+.medidor table {
+  width: 100%;
+  border-collapse: collapse;
   font-variant-numeric: tabular-nums;
 }
 
-.painel .erro {
-  font-size: 14px;
+.medidor th {
+  text-align: left;
+  font-weight: 400;
+  color: #8b949e;
+  padding: 2px 0;
+}
+
+.medidor td {
+  text-align: right;
+  padding: 2px 0;
+}
+
+.medidor .ruim {
   color: #f85149;
 }
 
+.aviso {
+  color: #8b949e;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.legenda div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 0;
+  font-size: 12px;
+  color: #c9d1d9;
+}
+
+.legenda i {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+
 .credito {
-  margin-top: 16px;
+  margin-top: 14px;
   font-size: 10px;
   line-height: 1.5;
   color: #6e7681;

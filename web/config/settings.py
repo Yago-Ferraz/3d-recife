@@ -52,6 +52,7 @@ INSTALLED_APPS = [
 
     "rest_framework",
     "corsheaders",
+    "drf_spectacular",
 
     # App do domínio: as edificações do Recife.
     "edificacoes",
@@ -70,6 +71,14 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
+
+# Silk grava cada requisição no banco. Só em desenvolvimento.
+if DEBUG:
+    INSTALLED_APPS.append("silk")
+    MIDDLEWARE.insert(0, "silk.middleware.SilkyMiddleware")
+    SILKY_PYTHON_PROFILER = True
+    SILKY_META = True          # mede também o overhead do próprio Silk
+    SILKY_MAX_RECORDED_REQUESTS = 500
 
 # Libera qualquer origem apenas em DEBUG. Vale lembrar: no acesso normal
 # (http://localhost:8080) o nginx entrega front e API na MESMA origem, então o
@@ -210,6 +219,15 @@ REST_FRAMEWORK = {
     # GET sem filtro tentaria serializar a base inteira e derrubaria o servidor.
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.LimitOffsetPagination",
     "PAGE_SIZE": 100,
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+}
+
+SPECTACULAR_SETTINGS = {
+    "TITLE": "Recife 3D",
+    "DESCRIPTION": "Edificações do Recife a partir da base aberta da Prefeitura "
+                   "(ODbL). Altura derivada de LiDAR.",
+    "VERSION": "0.2.0",
+    "SERVE_INCLUDE_SCHEMA": False,
 }
 
 
