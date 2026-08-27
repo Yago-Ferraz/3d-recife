@@ -203,3 +203,55 @@ mutuamente**, e isso dá confiança tanto na altura do LiDAR quanto na contagem 
 206.896 com endereço      (39,5%)
  73.716 com pavimentos    (14,1% — só a edificação mais alta de cada lote)
 ```
+
+---
+
+# Correções e verificações adicionais (2026-08-27)
+
+## A cota é UMA por edificação, não por vértice
+
+Verificado nas 523.547 feições:
+
+```
+vértices com Z diferente dentro do mesmo prédio :  0
+prédios cujo Z difere do campo MDT              :  0
+Z_MIN = Z_MAX                                   :  523.547 (todos)
+```
+
+**O footprint é um anel horizontal plano.** Todo vértice tem o mesmo Z, e esse Z é
+exatamente o `MDT`. A Prefeitura amostrou o raster e colapsou num valor único por
+edificação; o prédio é modelado como base plana em `MDT` e topo plano em `MDT + MDS`.
+
+### Consequência para a Fase 5 (terreno próprio)
+
+Quando o MDT do PE3D entrar como terreno do Cesium (50 cm de resolução, ondulado), a
+base plana do prédio vai divergir do chão real em encostas. Num morro com 10% de
+declividade e 12 m de fachada, o desnível real passa de 1 m: o prédio aparece
+**enterrado do lado de cima e flutuando do lado de baixo**.
+
+Saídas, em ordem de esforço:
+1. **Rebaixar a base** — extrudar a partir de `MDT − margem`. O prédio penetra o
+   terreno em vez de descolar. Ninguém vê o que está enterrado; todo mundo vê o que
+   flutua. É o que a maioria dos visualizadores de cidade faz.
+2. **Recalcular a cota mínima** do footprint direto no raster do PE3D
+   (`MIN` do MDT dentro do contorno) e usar como base. Mais correto, mais trabalho.
+
+## ⚠️ Correção: Z_MIN / Z_MAX / Z_MEAN estão vazios
+
+```
+Z_MAX = 0                          : 521.826  (99,7%)
+Z_MAX preenchido e igual ao MDE     :   1.398
+Z_MAX preenchido com outro valor    :     323
+```
+
+Na primeira auditoria eu li três feições que por acaso caíram nos 0,3% preenchidos e
+concluí que `Z_MIN`/`Z_MAX`/`Z_MEAN` eram a cota do topo. **Não são utilizáveis.**
+
+Os campos válidos são `MDT`, `MDE` e `MDS` — e a relação `MDE − MDT = MDS` foi
+verificada nas 523.547 linhas, não em amostra. É por isso que verificação em amostra
+serve para levantar hipótese, e verificação na base inteira serve para concluir.
+
+## Campo ELEVATION
+
+`ELEVATION <> 0` em 231.379 feições (44%). Não investigado ainda — pode ser cota
+alternativa ou resíduo de processamento. Não é usado pelo pipeline.
