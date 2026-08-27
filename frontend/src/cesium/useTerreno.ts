@@ -1,23 +1,73 @@
 import * as Cesium from "cesium";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 export interface EstadoTerreno {
-  estado: "pronto" | "processando" | "ausente";
+  estado: "pronto" | "processar_tiles" | "processar_mdt" | "ausente";
   detalhe: string;
   url: string | null;
   fonte: string;
+  portal: string;
+  pasta: string;
+  instrucoes: string[];
+  por_que: string;
+  escala: string;
 }
 
-/** Consulta se o terreno próprio do PE3D está disponível. */
+const CHAVE_DISPENSA = "recife3d:terreno-dispensado";
+
+function leuDispensa(): boolean {
+  try {
+    return localStorage.getItem(CHAVE_DISPENSA) === "1";
+  } catch {
+    return false;
+  }
+}
+
 export function useEstadoTerreno() {
   const [estado, setEstado] = useState<EstadoTerreno | null>(null);
+  const [verificando, setVerificando] = useState(false);
+  const [dispensado, setDispensado] = useState(leuDispensa);
+
+  // Consulta inicial: sem indicador de carregamento, para o setState não
+  // acontecer de forma síncrona dentro do efeito.
   useEffect(() => {
+    let cancelado = false;
     fetch("/api/terreno/")
       .then((r) => r.json())
-      .then(setEstado)
-      .catch(() => setEstado(null));
+      .then((d) => !cancelado && setEstado(d))
+      .catch(() => !cancelado && setEstado(null));
+    return () => {
+      cancelado = true;
+    };
   }, []);
-  return estado;
+
+  // Reconsulta manual, disparada pelo botão "já coloquei".
+  const consultar = useCallback(async () => {
+    setVerificando(true);
+    try {
+      const r = await fetch("/api/terreno/");
+      setEstado(await r.json());
+    } catch {
+      setEstado(null);
+    } finally {
+      setVerificando(false);
+    }
+  }, []);
+
+  const dispensar = useCallback(() => {
+    try {
+      localStorage.setItem(CHAVE_DISPENSA, "1");
+    } catch {
+      /* modo privado: a dispensa vale só nesta sessão */
+    }
+    setDispensado(true);
+  }, []);
+
+  // O aviso só aparece quando o terreno não está pronto e a pessoa ainda não
+  // decidiu. Se o dado aparecer depois, o mapa liga o relevo sozinho.
+  const mostrarAviso = estado !== null && estado.estado !== "pronto" && !dispensado;
+
+  return { estado, verificando, consultar, dispensar, mostrarAviso };
 }
 
 /**
@@ -39,13 +89,14 @@ export function useTerreno(
     let cancelado = false;
 
     async function aplicar() {
+      if (!viewer) return;
       if (!ativo || !url) {
-        viewer!.terrainProvider = new Cesium.EllipsoidTerrainProvider();
+        viewer.terrainProvider = new Cesium.EllipsoidTerrainProvider();
         return;
       }
       try {
         const provedor = await Cesium.CesiumTerrainProvider.fromUrl(url);
-        if (!cancelado && !viewer!.isDestroyed()) viewer!.terrainProvider = provedor;
+        if (!cancelado && !viewer.isDestroyed()) viewer.terrainProvider = provedor;
       } catch (e) {
         console.error("terreno indisponível:", e);
       }
