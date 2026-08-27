@@ -389,3 +389,89 @@ da chave — é do cadastro municipal.
   pavimentos agrupando tudo junto. Não é lote coringa.
 - **Chaves nas camadas de atributo**: 74.010 de 74.013 nos lotes e 218.676 de 230.356 nos
   pavimentos têm 14 dígitos. O problema de padding está só na base 3D, e é inofensivo.
+
+---
+
+# Quanto o terreno vai afetar os prédios (2026-08-27)
+
+Pergunta que motivou: ao ligar o terreno do PE3D, os prédios vão se adequar ou vão
+descolar do chão?
+
+**Medido**, não estimado. Método: variação da cota do terreno **dentro do mesmo lote**.
+Como as construções de um lote estão a poucos metros umas das outras, essa variação
+aproxima a declividade local — exatamente o que o MDT vai revelar e que a base plana
+de cada edificação ignora.
+
+## Quantos prédios têm problema
+
+```
+plano      (< 1 m de variação no lote)   262.097 prédios   62,1%   sem problema
+suave      (1–3 m)                        59.041           14,0%   imperceptível
+inclinado  (3–8 m)                        42.841           10,2%   visível
+encosta    (> 8 m)                        57.761           13,7%   quebra a cena
+```
+
+**~24% dos prédios (100 mil) vão descolar do terreno de forma perceptível.**
+
+## Onde
+
+Desnível médio dentro de um único lote:
+
+```
+Nova Descoberta        11,67 m   (máx 56,1 m)
+Brejo da Guabiraba      9,72 m
+Alto José Bonifácio     8,91 m
+Alto Santa Terezinha    8,61 m
+Vasco da Gama           8,55 m
+Córrego do Jenipapo     8,40 m
+Morro da Conceição      8,06 m
+Passarinho              7,47 m   (máx 57,4 m)
+```
+
+Onze metros de desnível num lote é mais de três andares de erro.
+
+São os mesmos bairros da cidade informal (sem lote cadastrado). **Os morros do Recife
+concentram os dois problemas**: não têm cadastro e têm o relevo mais acidentado.
+
+Em Boa Viagem, Pina, Derby — a cidade plana — nada muda.
+
+## Causa
+
+A base tem **uma cota por edificação**, do centro do footprint. O MDT terá 50 cm de
+resolução. Numa encosta, a fachada de cima e a de baixo estão em cotas diferentes, mas
+a caixa tem base plana: fica enterrada de um lado e flutuando do outro.
+
+**A cota por ponto não existe na base municipal — mas existe no raster do PE3D.**
+
+## Soluções, por fidelidade
+
+| # | Solução | Como | Resolve |
+|---|---|---|---|
+| 1 | Rebaixar a base | Extrudar de `cota − margem`; margem proporcional à declividade | Esconde: prédio enterra em vez de flutuar |
+| 2 | **Cota mínima sob o footprint** | `MIN` do raster MDT dentro do contorno (zonal statistics) | Base plana, mas nunca flutua |
+| 3 | Cota por vértice | Amostrar o raster em cada ponto do contorno | Base acompanha a encosta — correção completa |
+
+Recomendado: **2**, com **1** como rede de segurança. A **3** é o correto de verdade, mas
+exige gerar a malha do prédio manualmente — os visualizadores extrudam a partir de um
+plano horizontal.
+
+A técnica da 2 e da 3 é o **zonal statistics** que saiu do roteiro quando descobrimos que
+a altura já vinha pronta da Prefeitura. Volta agora, para um problema que a Prefeitura
+não resolveu.
+
+## A verificar antes de investir
+
+- [ ] **O Recife está entre os 17 municípios com escala 1:1.000 do PE3D?** Na 1:5.000 a
+      resolução é menor e o ganho encolhe.
+- [ ] **Ondulação geoidal pelo MAPGEO do IBGE.** As cotas do PE3D são ortométricas, o
+      Cesium quer elipsoidais. Sem a correção, a cidade inteira desloca alguns metros na
+      vertical — de forma uniforme, o que é traiçoeiro porque *parece* certo.
+- [ ] Baixar o **MDS** junto do MDT: permite saber se o topo é laje ou telhado inclinado,
+      resolvendo a outra aproximação (topo plano).
+
+## Bloqueio operacional
+
+O download do PE3D **exige cadastro no portal** (https://pe3d.pe.gov.br) e não tem API
+pública. É o único passo do projeto que não dá para automatizar. Existe um
+[plugin de QGIS](https://plugins.qgis.org/plugins/pe3d_downloader/) que automatiza após
+o login.
