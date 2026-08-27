@@ -92,12 +92,23 @@ export function useTerreno(
       if (!viewer) return;
       if (!ativo || !url) {
         viewer.terrainProvider = new Cesium.EllipsoidTerrainProvider();
+        viewer.scene.globe.enableLighting = false;
         return;
       }
       try {
-        const provedor = await Cesium.CesiumTerrainProvider.fromUrl(url);
-        if (!cancelado && !viewer.isDestroyed()) viewer.terrainProvider = provedor;
+        const provedor = await Cesium.CesiumTerrainProvider.fromUrl(url, {
+          requestVertexNormals: true,
+        });
+        if (!cancelado && !viewer.isDestroyed()) {
+          viewer.terrainProvider = provedor;
+          // Sem iluminação o relevo é desenhado sem sombra e fica difícil de
+          // perceber, mesmo estando lá.
+          viewer.scene.globe.enableLighting = true;
+          console.info("terreno do PE3D ativo");
+        }
       } catch (e) {
+        // Falha comum: o servidor devolve o index.html no lugar do layer.json,
+        // com HTTP 200. O Cesium não reclama sozinho — daí o log explícito.
         console.error("terreno indisponível:", e);
       }
     }
