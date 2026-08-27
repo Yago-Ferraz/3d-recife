@@ -26,8 +26,11 @@ export function useEdificacoes(
   const [stats, setStats] = useState<Estatisticas | null>(null);
 
   // Guarda os valores atuais sem re-registrar o listener a cada mudança deles.
+  // A escrita vai num efeito: mexer em ref durante o render é desaconselhado.
   const opcoes = useRef({ ativo, limite });
-  opcoes.current = { ativo, limite };
+  useEffect(() => {
+    opcoes.current = { ativo, limite };
+  }, [ativo, limite]);
 
   useEffect(() => {
     const viewer = viewerRef.current;
@@ -94,7 +97,7 @@ export function useEdificacoes(
       camada.destruir();
       camadaRef.current = null;
     };
-  }, [viewerRef]);
+  }, [viewerRef, pronto]);
 
   // Liga/desliga a camada sem refazer nada.
   useEffect(() => {
