@@ -312,3 +312,80 @@ temos endereço completo em 206.896 edificações. Pareamento textual é imperfe
 
 Ganho potencial se funcionar: colorir a cidade por **uso** e por **idade**, e uma
 terceira medição independente de pavimentos para cruzar com as duas que já temos.
+
+---
+
+# Análise de precisão e cobertura (2026-08-27)
+
+## Defeito encontrado e corrigido: enriquecimento não era idempotente
+
+`06_enriquecer.sql` só fazia `UPDATE`, nunca limpava antes. Ao rodar o script depois de
+mudar uma regra, os valores da rodada anterior sobreviviam nas linhas que a nova regra
+não alcançava.
+
+Sintoma real: **414 prédios ficaram com `pavimentos = 0`** — resíduo da primeira versão
+do script, que aceitava `pavimento IS NOT NULL`, antes de o filtro `pavimento > 0`
+existir. O número de prédios com valor (73.716) não batia com o de lotes que casaram
+(73.302), e a diferença era exatamente 414.
+
+Corrigido com um `UPDATE ... SET endereco=NULL, pavimentos=NULL` no início da transação.
+Verificado: duas execuções seguidas produzem números idênticos.
+
+**Lição: `UPDATE` sem limpar antes não é idempotente.** Só parece.
+
+## A cobertura não é aleatória — é estrutural
+
+Distribuição do `DSQFL` por tamanho, na base 3D:
+
+```
+14 dígitos   236.800 prédios (45,2%)   lote = 0 em 1 registro
+11 dígitos   222.175 prédios (42,4%)   lote = 0 em TODOS
+10 dígitos    64.568 prédios (12,3%)   lote = 0 em TODOS
+```
+
+A chave é a concatenação de `distrito(1) + setor(4) + quadra(3) + face(2) + lote(4)`.
+Verificado: reconstruindo a chave a partir das colunas de componente, o resultado bate
+**exatamente** com o `DSQFL` original nas 236.800 linhas de 14 dígitos.
+
+**Chave curta = `lote = 0` = imóvel sem lote cadastrado.** Não é erro de formatação: é
+ausência de registro no cadastro de lotes. Testado — reconstruir a chave com padding não
+produz nenhum match novo (212.477 contra 212.479, dois a menos).
+
+Esses imóveis concentram-se na periferia:
+
+```
+Cohab - Ibura de Cima  19.776      Nova Descoberta   7.765
+Ibura                  15.300      Torrões           7.135
+Várzea                  8.712      Dois Unidos       6.242
+Água Fria               7.957      Barro             6.211
+```
+
+### O que isso significa
+
+O LiDAR enxerga **todo telhado**. O cadastro de lotes cobre apenas a propriedade
+formalmente parcelada. A diferença entre os dois é, literalmente, a cidade informal.
+
+### Cobertura reinterpretada
+
+Medir o join contra os 523.545 prédios misturava duas populações e dava 39,5% — número
+enganoso. Separando:
+
+| | prédios | lotes | com endereço | lotes com pavimentos |
+|---|---|---|---|---|
+| **Com lote cadastrado** | 236.800 | 83.231 | **87,4%** | **88,1%** |
+| **Sem lote (lote = 0)** | 286.745 | 40.774 | 0% | 0% |
+
+**O cruzamento funciona a ~88% onde ele pode funcionar.** O limite não é do código nem
+da chave — é do cadastro municipal.
+
+## Outras verificações
+
+- **Integridade da transformação**: staging e tabela final têm 523.545 linhas, altura
+  média 4,724 vs 4,725 (arredondamento para 2 casas) e máxima idêntica de 132,06 m.
+- **Qualidade do endereço**: 206.896 preenchidos, 68.752 distintos (~3 construções por
+  endereço, coerente com a média de edificações por lote), 99,3% com CEP, nenhum
+  malformado.
+- **Anomalia dos 11.660 "pavimentos do mesmo lote"**: era `DSQFL` **vazio** na camada de
+  pavimentos agrupando tudo junto. Não é lote coringa.
+- **Chaves nas camadas de atributo**: 74.010 de 74.013 nos lotes e 218.676 de 230.356 nos
+  pavimentos têm 14 dígitos. O problema de padding está só na base 3D, e é inofensivo.

@@ -22,6 +22,10 @@ export function Detalhes({ id, onFechar }: { id: number; onFechar: () => void })
     };
   }, [id]);
 
+  // Chave com menos de 14 dígitos significa lote = 0: o imóvel existe
+  // fisicamente mas não está no cadastro de lotes da Prefeitura.
+  const semLote = dados !== null && dados.dsqfl.length < 14;
+
   return (
     <aside className="detalhes">
       <button className="fechar" type="button" onClick={onFechar} aria-label="Fechar">
@@ -34,7 +38,7 @@ export function Detalhes({ id, onFechar }: { id: number; onFechar: () => void })
         <p className="aviso">Carregando…</p>
       ) : (
         <>
-          <h2>{dados.endereco ?? "Endereço não cadastrado"}</h2>
+          <h2>{dados.endereco ?? (semLote ? "Imóvel sem lote cadastrado" : "Endereço não disponível")}</h2>
           <p className="sub">{dados.bairro ?? "bairro não identificado"}</p>
 
           <dl>
@@ -63,8 +67,10 @@ export function Detalhes({ id, onFechar }: { id: number; onFechar: () => void })
           <p className="chave">Inscrição {dados.dsqfl}</p>
 
           <p className="nota">
-            Altura medida por LiDAR. Pavimentos vêm do cadastro <strong>do lote</strong> e
-            descrevem a construção mais alta dele — não necessariamente esta.
+            Altura medida por LiDAR.{" "}
+            {semLote
+              ? "Este imóvel não tem lote no cadastro municipal, então endereço e pavimentos não existem para ele."
+              : "Pavimentos vêm do cadastro do lote e descrevem a construção mais alta dele — não necessariamente esta."}
           </p>
         </>
       )}

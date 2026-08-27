@@ -6,6 +6,15 @@
 
 BEGIN;
 
+-- IDEMPOTÊNCIA: zera antes de preencher.
+-- Sem isto, rodar o script depois de mudar uma regra deixa fantasmas: os
+-- valores da rodada anterior sobrevivem nas linhas que a nova regra não
+-- alcança. Aconteceu de verdade — 414 prédios ficaram com pavimentos = 0
+-- depois que o filtro `pavimento > 0` foi introduzido.
+UPDATE edificacoes_edificacao
+SET endereco = NULL, pavimentos = NULL
+WHERE endereco IS NOT NULL OR pavimentos IS NOT NULL;
+
 -- Endereço pertence ao LOTE, então vale para todas as edificações dele.
 UPDATE edificacoes_edificacao e
 SET endereco = btrim(l.nmendcomp)
