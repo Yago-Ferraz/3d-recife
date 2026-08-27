@@ -98,14 +98,37 @@ dentro da geometria.
 O MDT do PE3D é o **único dado do projeto que não dá para baixar por script**: o portal
 exige cadastro e não tem API pública.
 
+Passo a passo verificado no portal (https://www.pe3d.pe.gov.br/mapa.php):
+
 ```
-1. Criar conta em https://pe3d.pe.gov.br  (gratuito)
-2. Produto: "Modelo Digital de Terreno (RASTER)"
-3. Município: RECIFE  (baixar por município, não por quadrícula)
-4. Extrair os .tif em dados/brutos/pe3d/mdt/
-5. make terreno    # junta as folhas, corrige o referencial, gera overviews
-6. make cotas      # amostra o MDT sob cada footprint
+1. Cadastrar-se no portal (gratuito — o PE3D não cobra por nenhum produto)
+2. Tipo do Arquivo: marcar "Modelo Digital de Terreno (RASTER)"
+3. Camadas: trocar de "Quadrículas" (o padrão) para "Municípios"
+4. Município: digitar RECIFE
+     no mapa, verde escuro = todos os arquivos disponíveis
+5. Extrair os .tif em dados/brutos/pe3d/mdt/
+6. make terreno    # junta as folhas, corrige o referencial, gera overviews
+7. make cotas      # amostra o MDT sob cada footprint
 ```
+
+**O Recife está na escala 1:1.000** — a de maior precisão do programa, junto com os
+demais municípios da Região Metropolitana. O resto do estado tem 1:5.000.
+
+Produtos oferecidos pelo portal:
+
+```
+Modelo Digital de Terreno (RASTER)    <- é o que queremos (chão nu)
+Modelo Digital de Terreno (XYZ)
+Modelo Digital de Elevação (RASTER)      o portal chama de "elevação" o que a
+Modelo Digital de Elevação (XYZI)        literatura chama de MDS: o topo de tudo
+Ortoimagem
+Intensidade-Hipsometria
+```
+
+> Atenção ao vocabulário: no PE3D, "Modelo Digital de **Elevação**" é o topo de tudo
+> (telhados e copas) — o que a literatura chama de MDS. Não confundir com "Modelo
+> Digital de **Terreno**", que é o chão nu. É a terceira vez neste projeto que a
+> nomenclatura de uma fonte diverge da convenção; ver `dados/AUDITORIA.md`.
 
 Alternativa com login automatizado: [plugin de QGIS](https://plugins.qgis.org/plugins/pe3d_downloader/).
 
@@ -119,8 +142,12 @@ encosta isso deixa o prédio enterrado de um lado e flutuando do outro, em ~24% 
 edificações. `make cotas` amostra o raster nos vértices do contorno e ajusta um plano
 inclinado.
 
-> **⚠️ Referencial altimétrico**
-> As cotas do PE3D são **ortométricas** (referidas ao geoide); o Cesium espera
+> **⚠️ Sistema de coordenadas e referencial**
+> O PE3D entrega em **UTM SIRGAS 2000, fuso 25S (EPSG:31985)** — em metros, não em
+> graus. O script de amostragem reprojeta os footprints para o CRS do raster antes de
+> ler; sem isso ele leria o lugar errado sem dar erro nenhum, só valores absurdos.
+>
+> As cotas são **ortométricas** (referidas ao geoide); o Cesium espera
 > **elipsoidais**. O script tenta a conversão via grade geoidal do PROJ e **avisa** se
 > ela não estiver disponível. Sem a correção a cidade inteira desloca na vertical de
 > forma uniforme — e uniforme é traiçoeiro, porque *parece* certo.

@@ -92,36 +92,47 @@
   "manuais": [
     {
       "apelido": "pe3d_mdt",
-      "nome": "PE3D — Modelo Digital de Terreno (MDT)",
-      "url": "https://pe3d.pe.gov.br",
+      "nome": "PE3D — Modelo Digital de Terreno (RASTER)",
+      "url": "https://www.pe3d.pe.gov.br/mapa.php",
       "fase": 5,
       "automatizavel": false,
       "motivo": "O portal exige cadastro e login; não há API pública de download.",
       "destino": "dados/brutos/pe3d/mdt/",
-      "formato": "ZIP contendo .tif/.tiff",
+      "formato": "ZIP contendo .tif/.tiff, em UTM SIRGAS 2000 fuso 25S (EPSG:31985)",
       "descricao": "Chão nu do Recife. Usado para (a) servir terreno próprio no Cesium e (b) amostrar a cota real sob cada footprint, desfazendo a base plana.",
       "passos": [
-        "Criar conta em https://pe3d.pe.gov.br (gratuito)",
-        "Escolher o produto 'Modelo Digital de Terreno (RASTER)'",
-        "Selecionar o município de RECIFE (download por município, não por quadrícula)",
-        "Baixar e extrair os .tif para dados/brutos/pe3d/mdt/",
-        "Rodar: make terreno"
+        "Abrir https://www.pe3d.pe.gov.br/mapa.php e clicar em 'Cadastrar-se' (gratuito, sem cobrança por nenhum produto)",
+        "Tipo do Arquivo: marcar 'Modelo Digital de Terreno (RASTER)'",
+        "Camadas: trocar de 'Quadrículas' (padrão) para 'Municípios'",
+        "Município: digitar RECIFE. No mapa, verde escuro = todos os arquivos disponíveis",
+        "Baixar e extrair os .tif em dados/brutos/pe3d/mdt/",
+        "Rodar: make terreno && make cotas"
       ],
       "alternativa": "Plugin de QGIS que automatiza após o login: https://plugins.qgis.org/plugins/pe3d_downloader/ (código em https://github.com/weraclitof/qgis-pe3d-downloader)",
-      "nota": "Cotas ORTOMÉTRICAS (referidas ao geoide). O Cesium espera elipsoidais — a correção pelo MAPGEO do IBGE é obrigatória, senão a cidade inteira desloca na vertical de forma uniforme (o que parece certo e não é)."
+      "nota": "Cotas ORTOMÉTRICAS (referidas ao geoide) em UTM SIRGAS 2000 25S. O Cesium espera elipsoidais — a correção geoidal é obrigatória, senão a cidade inteira desloca na vertical de forma uniforme (o que parece certo e não é).",
+      "escala": "1:1.000 — o Recife está entre os municípios de maior precisão do PE3D",
+      "gratuito": true,
+      "produtos_disponiveis": [
+        "Modelo Digital de Elevação (RASTER)",
+        "Modelo Digital de Elevação (XYZI)",
+        "Modelo Digital de Terreno (RASTER)  <- o que queremos",
+        "Modelo Digital de Terreno (XYZ)",
+        "Ortoimagem",
+        "Intensidade-Hipsometria"
+      ]
     },
     {
       "apelido": "pe3d_mds",
-      "nome": "PE3D — Modelo Digital de Superfície (MDS)",
-      "url": "https://pe3d.pe.gov.br",
+      "nome": "PE3D — Modelo Digital de Elevação (RASTER)",
+      "url": "https://www.pe3d.pe.gov.br/mapa.php",
       "fase": 6,
       "automatizavel": false,
       "motivo": "Mesmo portal, mesmo login.",
       "destino": "dados/brutos/pe3d/mds/",
       "formato": "ZIP contendo .tif/.tiff",
-      "descricao": "Topo de tudo. OPCIONAL — permite descobrir se o telhado é laje plana ou inclinado, resolvendo a aproximação de topo plano. Não é necessário para a altura (a Prefeitura já entregou pronta).",
+      "descricao": "O portal chama de 'Modelo Digital de Elevação' o que a literatura chama de MDS: o topo de tudo (telhados e copas). OPCIONAL — permitiria descobrir se o telhado é laje plana ou inclinado. Não é necessário para a altura, que a Prefeitura já entregou pronta.",
       "passos": [
-        "Mesmo fluxo do MDT, escolhendo 'Modelo Digital de Superfície'"
+        "Mesmo fluxo do MDT, marcando 'Modelo Digital de Elevação (RASTER)'"
       ]
     }
   ]

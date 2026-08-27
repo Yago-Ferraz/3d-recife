@@ -33,6 +33,9 @@ import psycopg
 
 MDT = os.environ.get("MDT", "/dados/derivados/mdt_recife.tif")
 
+# O PE3D entrega em UTM SIRGAS 2000, fusos 24S ou 25S. O Recife fica no 25S.
+SRID_PE3D = 31985
+
 CONEXAO = (
     f"host={os.environ.get('POSTGRES_HOST', 'db')} "
     f"dbname={os.environ.get('POSTGRES_DB', 'recife')} "
@@ -80,8 +83,14 @@ def processar(limite: int | None, tamanho_lote: int) -> None:
     """)
     conn.commit()
 
-    sql = """
-        SELECT id, ST_AsText(ST_Force2D(geom))
+    # O MDT do PE3D vem em UTM SIRGAS 2000 25S (EPSG:31985), em METROS.
+    # Os footprints estão em graus (4326). Amostrar sem reprojetar leria o
+    # raster no lugar errado — e sem erro nenhum, só valores absurdos.
+    # Pedimos a geometria já no CRS do raster.
+    srid_raster = raster.crs.to_epsg() or 31985
+
+    sql = f"""
+        SELECT id, ST_AsText(ST_Transform(ST_Force2D(geom), {srid_raster}))
         FROM edificacoes_edificacao
         WHERE cota_terreno_mdt IS NULL
         ORDER BY id
@@ -130,10 +139,10 @@ def processar(limite: int | None, tamanho_lote: int) -> None:
             falhas += 1
             continue
 
-        # Declividade: quanto o plano ajustado sobe por metro percorrido.
-        # Converte de graus para metros — ~111.320 m por grau de latitude.
+        # Declividade: quanto o plano sobe por metro percorrido. Como as
+        # coordenadas já estão em metros (UTM), o gradiente sai direto.
         a, b, _ = coef
-        grad = float(np.hypot(a, b)) / 111_320.0
+        grad = float(np.hypot(a, b))
         lote.append((float(np.median(z)), round(min(grad * 100, 999.99), 2), id_))
 
         if len(lote) >= tamanho_lote:

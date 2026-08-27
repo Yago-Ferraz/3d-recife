@@ -6,6 +6,7 @@
 # e extrair os .tif em dados/brutos/pe3d/mdt/
 set -euo pipefail
 
+# O PE3D entrega em UTM SIRGAS 2000 fuso 25S (EPSG:31985), cotas ortométricas.
 ENTRADA="${ENTRADA:-/dados/brutos/pe3d/mdt}"
 SAIDA="${SAIDA:-/dados/derivados}"
 MDT="${SAIDA}/mdt_recife.tif"
