@@ -15,7 +15,7 @@ INSTRUCOES = [
     'Em "Camadas", troque <strong>Quadrículas</strong> (que vem marcado) por <strong>Municípios</strong>.',
     "Digite <strong>RECIFE</strong>. No mapa, verde escuro significa que todos os arquivos estão disponíveis.",
     "Extraia os <code>.tif</code> em <code>dados/brutos/pe3d/mdt/</code>.",
-    "Rode <code>make terreno &amp;&amp; make cotas</code>.",
+    "Rode <code>make terreno</code> e depois <code>make cotas</code>.",
 ]
 
 
