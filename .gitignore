@@ -1,0 +1,53 @@
+# ─── Dados brutos e derivados ────────────────────────────────────────────────
+# Nada de dado geoespacial no git. Motivos:
+#   1. Tamanho: a base de edificações tem 605 MB descompactada; o MDT do PE3D é maior.
+#   2. Git é ruim com binário grande — ele guarda cada versão inteira, o repo incha
+#      para sempre e nem `git rm` recupera o espaço.
+#   3. É REPRODUZÍVEL: o pipeline baixa de novo. Se não for, o pipeline está errado.
+# O que é versionado é o CÓDIGO que produz o dado, não o dado.
+dados/**
+!dados/AUDITORIA.md
+!dados/catalogo/*.json
+dados/catalogo/area-urbana.json
+
+# Saídas do pipeline
+tiles/
+terreno/
+*.pmtiles
+*.b3dm
+*.glb
+
+# Rasters e vetores
+*.tif
+*.tiff
+*.laz
+*.las
+*.geojson
+*.shp
+*.shx
+*.dbf
+*.prj
+*.gpkg
+*.zip
+
+# ─── Python / Django ─────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+db.sqlite3
+/web/staticfiles/
+/web/media/
+
+# ─── Ambiente ────────────────────────────────────────────────────────────────
+.env
+.env.local
+*.log
+
+# ─── Editor / SO ─────────────────────────────────────────────────────────────
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini

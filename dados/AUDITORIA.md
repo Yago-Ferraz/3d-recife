@@ -1,0 +1,127 @@
+# Auditoria das bases da Prefeitura do Recife
+
+Executada em 2026-08-26. Fonte: [Portal de Dados Abertos do Recife](https://dados.recife.pe.gov.br/dataset/area-urbana),
+dataset **"Área urbana"** (42 recursos). Licença **ODbL**, responsável SEINFRA/EMPREL,
+atualização anual, metadata modificada em 2026-03-02.
+
+> Licença ODbL é a mesma do OpenStreetMap. Compatível para combinar as duas bases —
+> mas é *share-alike*: se você publicar os dados derivados, eles herdam a ODbL.
+> Publicar só as imagens/visualização não dispara isso.
+
+## Resumo executivo
+
+**A Prefeitura já publica as edificações do Recife em 3D, com altura derivada de LiDAR.**
+Isso elimina a etapa que eu tinha planejado como Fase 4 do projeto (baixar o PE3D, gerar
+nDSM, rodar zonal statistics). O trabalho já está feito e publicado.
+
+## Camadas relevantes
+
+| Recurso | Formato | Tamanho | Papel no projeto |
+|---|---|---|---|
+| **Edificações 3D** | ZIP → GeoJSON | 97 MB (605 MB descompactado) | **Base principal.** Footprint + cota do terreno + altura |
+| Edificações - Pavimentos | GeoJSON | 172 MB | Um registro **por pavimento** → contagem de andares e recuos |
+| Edificações - Lotes | GeoJSON | 84 MB | Área construída por lote + endereço |
+| Lotes | GeoJSON | 137 MB | Lote cadastral |
+| Quadras / Face de Quadra | GeoJSON | 42 / 106 MB | Contexto urbano, ligação com logradouro |
+| Bairros do Recife | GeoJSON | 2.2 MB | Recorte para desenvolvimento |
+
+## Edificações 3D — anatomia
+
+CRS declarado: `urn:ogc:def:crs:OGC:1.3:CRS84` (= EPSG:4326, mas com ordem lon/lat explícita).
+Geometria: `MultiPolygon` **com Z**.
+
+### Campos
+
+| Campo | Significado |
+|---|---|
+| `OBJECTID` | id interno |
+| `DSQFL` | chave cadastral, 14 dígitos: `D.SSSS.QQQ.FF.LLLL` (Distrito, Setor, Quadra, Face, Lote) |
+| `CEDIFNUM` | número da edificação dentro do lote |
+| `CSETCECODI`, `CQUASECODI`, `CFACESNUME`, `CDLOTENUM`, `CDSADMCODI` | componentes do DSQFL, separados |
+| `MDT` | **cota do terreno** (m) — chão nu |
+| `MDE` | **cota absoluta do topo** (m) |
+| `MDS` | **altura da edificação acima do solo** (m) |
+| `Z_MIN`, `Z_MAX`, `Z_MEAN` | estatísticas da cota do topo |
+| `VERTEX_CNT`, `LENGTH3D` | geometria |
+| `DB2GSE.ST_Area(SHAPE)` | área em m² (nome herdado do DB2 Spatial Extender) |
+| `NMENDER`, `CLINK`, `NUMERO` | endereço — **vazios** |
+
+### ⚠️ A nomenclatura MDT/MDS/MDE aqui NÃO é a convencional
+
+Na literatura, MDS é o modelo de superfície em cota absoluta. Neste dataset **não é**.
+A relação verdadeira, verificada em **523.544 de 523.547 feições** (99,9994%):
+
+```
+MDE − MDT = MDS
+```
+
+Ou seja, nesta base:
+- `MDT` = cota do terreno (absoluta)
+- `MDE` = cota do topo do prédio (absoluta)
+- `MDS` = **altura do prédio** (relativa) — é o que a literatura chama de **nDSM**
+
+**Portanto: `altura_m = MDS`.** Não invente fórmula, o campo já é a altura.
+
+O Z da geometria vem preenchido com o valor de `MDT` — ou seja, o footprint já está
+posicionado na cota real do terreno. Isso resolve de graça o problema de "prédio
+flutuando ou enterrado" no Cesium, **desde que o terreno usado seja o mesmo MDT do PE3D**.
+
+### Estatísticas (523.547 feições)
+
+```
+DSQFL distintos    : 124.005        (~4,2 edificações por lote)
+máx. edif. por DSQFL: 551           ⚠️ investigar — provável lote "coringa"
+sem endereço       : 523.547 (100%) ⚠️ NMENDER vem em branco em TODAS
+
+ALTURA (campo MDS), em metros
+  min    -0,33     p01  1,71     p25  3,00     mediana 3,59
+  p75     5,54     p95  8,94     p99 19,04     máx  132,06
+  média   4,72
+  <= 0 m : 2 feições      > 100 m : 124 feições      > 150 m : 0
+```
+
+Leitura desses números:
+- **Mediana 3,59 m** = casa térrea. É o Recife real: a cidade é majoritariamente
+  horizontal, e os espigões de Boa Viagem são a cauda da distribuição.
+- **p99 = 19 m** contra **máx = 132 m**: distribuição de cauda muito longa. Isso importa
+  para o LOD — 1% dos prédios domina a silhueta visual da cidade.
+- **132 m de máximo** é coerente com os edifícios mais altos do Recife. O dado passa no
+  teste de sanidade.
+- **Só 2 feições com altura ≤ 0** e mínimo de −0,33 m: qualidade excelente. Filtrar.
+
+## Consequências para a arquitetura
+
+1. **A Fase 4 (LiDAR PE3D → nDSM → zonal stats) deixa de ser dependência.** A altura já
+   vem pronta e derivada de LiDAR pela própria Prefeitura.
+2. **O PE3D continua necessário — para o TERRENO.** A decisão de servir terreno próprio
+   derivado do MDT deixou de ser "melhor história de portfólio" e virou **requisito
+   técnico**: as bases dos prédios estão em cota ortométrica do PE3D. Se o terreno do
+   Cesium for outro (Cesium World Terrain), os prédios vão descasar do chão.
+3. **Referencial altimétrico vira a questão crítica.** As cotas são ortométricas
+   (referidas ao geoide). Cesium trabalha em altura elipsoidal. No Recife a separação
+   geoidal é da ordem de −5 a −10 m. Tem que ser tratado, e agora, não depois.
+4. **Endereço não está aqui.** Vem por join `DSQFL` → *Edificações - Lotes* (campo
+   `nmendComp`) ou → *Lotes*.
+5. **Pavimentos não estão aqui.** Vêm de *Edificações - Pavimentos*, contando registros
+   por edificação. Atenção: o campo `pavimento` é texto livre (`TERREO`, `COBERTURA`,
+   `SUBSOLO`, números…) — vai precisar de normalização.
+
+## A ser investigado
+
+- [ ] O DSQFL com 551 edificações — é lixo, área pública, ou favela mapeada em bloco?
+- [ ] `Edificações - Pavimentos` casa com `Edificações 3D` por `DSQFL` **+ `CEDIFNUM`**,
+      ou só por `DSQFL`? Define se dá para ter nº de andares por edificação ou só por lote.
+- [ ] Distribuição do campo `pavimento` (texto) para montar a tabela de normalização.
+- [ ] Separação geoidal no Recife (MAPGEO2015 do IBGE) para converter ortométrico → elipsoidal.
+- [ ] Existe `uso` da edificação em alguma camada? (não está em nenhuma das auditadas)
+- [ ] Confrontar altura `MDS` com `pavimentos × 3` para achar erros grosseiros nos dois lados.
+
+## Notas operacionais
+
+- O CKAN redireciona o download para storage assinado (`ckan-storage-download.app.emprel.gov.br`).
+  **`curl` precisa de `-L`** ou você baixa uma página HTML de redirect achando que é o dado.
+- O servidor **ignora HTTP Range** — não dá para baixar pedaço de arquivo.
+- API do catálogo: `https://dados.recife.pe.gov.br/api/3/action/package_show?id=area-urbana`
+  — o download inteiro é scriptável, nada de clicar no site.
+- O certificado de `www2.recife.pe.gov.br` não valida em cliente padrão (`-k` no curl).
+- 605 MB de GeoJSON: importar com `ogr2ogr` em streaming, nunca `json.load()`.

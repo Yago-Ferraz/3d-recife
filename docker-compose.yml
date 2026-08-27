@@ -1,0 +1,88 @@
+# Fase 0 — ambiente do projeto Recife 3D
+#
+# Três serviços:
+#   db      PostgreSQL + PostGIS + SFCGAL  (o banco espacial)
+#   web     Django + GeoDjango             (models, admin, API)
+#   nginx   frontend estático + proxy      (serve o Cesium e repassa /api ao Django)
+#
+# Por que nginx já na Fase 0, se o Django serve arquivo estático sozinho?
+#   1. Evita CORS: front e API saem da MESMA origem (localhost:8080). Sem isso você
+#      perde tempo com preflight e header no meio do caminho.
+#   2. Lá na frente os 3D Tiles e o terreno serão milhares de arquivos estáticos.
+#      Quem serve isso é nginx, não Django. Melhor a topologia já nascer certa.
+
+services:
+  db:
+    # Imagem oficial do PostGIS. A tag diz: Postgres 16, PostGIS 3.4.
+    # Ela JÁ vem compilada com SFCGAL — a biblioteca que traz as funções 3D
+    # (é ela que vai fazer a extrusão dos prédios). Compilar isso à mão é dor.
+    image: postgis/postgis:16-3.4
+    container_name: recife3d-db
+    environment:
+      POSTGRES_DB: recife
+      POSTGRES_USER: recife
+      POSTGRES_PASSWORD: recife
+      # Ajustes de carga: vamos importar 523 mil geometrias.
+      # O default do Postgres é conservador demais para trabalho em lote.
+      POSTGRES_INITDB_ARGS: "--data-checksums"
+    command:
+      # Estes valores assumem uma máquina de desenvolvimento com folga de RAM.
+      # maintenance_work_mem alto acelera MUITO a criação de índice espacial (GiST).
+      - "postgres"
+      - "-c"
+      - "shared_buffers=512MB"
+      - "-c"
+      - "work_mem=64MB"
+      - "-c"
+      - "maintenance_work_mem=1GB"
+      - "-c"
+      - "max_wal_size=4GB"
+    ports:
+      # Exposto para você poder plugar QGIS, DBeaver ou psql direto da máquina.
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # Tudo em /docker-entrypoint-initdb.d roda UMA VEZ, na primeira criação do banco.
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U recife -d recife"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  web:
+    build: ./web
+    container_name: recife3d-web
+    environment:
+      DJANGO_DEBUG: "1"
+      DJANGO_SECRET_KEY: "dev-inseguro-trocar-em-producao"
+      POSTGRES_HOST: db
+      POSTGRES_DB: recife
+      POSTGRES_USER: recife
+      POSTGRES_PASSWORD: recife
+    volumes:
+      # Bind mount: você edita na sua máquina, o container vê na hora.
+      - ./web:/app
+      # Onde o pipeline vai gravar os arquivos baixados (fase 1).
+      - ./dados:/dados
+    depends_on:
+      db:
+        condition: service_healthy
+    # runserver com autoreload — é ambiente de desenvolvimento.
+    command: python manage.py runserver 0.0.0.0:8000
+
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: recife3d-nginx
+    ports:
+      - "8080:80"
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./frontend:/usr/share/nginx/html:ro
+      # Reservado para os 3D Tiles e o terreno (fases 4 e 5).
+      - ./tiles:/usr/share/nginx/html/tiles:ro
+    depends_on:
+      - web
+
+volumes:
+  pgdata:
