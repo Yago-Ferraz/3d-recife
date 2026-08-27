@@ -475,3 +475,57 @@ O download do PE3D **exige cadastro no portal** (https://pe3d.pe.gov.br) e não 
 pública. É o único passo do projeto que não dá para automatizar. Existe um
 [plugin de QGIS](https://plugins.qgis.org/plugins/pe3d_downloader/) que automatiza após
 o login.
+
+## Nomeando o problema: terraplanagem virtual
+
+A base plana grudada no terreno é, na prática, **terraplanagem virtual** — achatar o
+chão para o prédio caber, em vez de moldar o prédio ao chão.
+
+**Quem fez a aproximação foi a Prefeitura**, ao colapsar o raster num valor único por
+edificação. Nós herdamos o dado já achatado. As soluções 1 e 2 da tabela acima *aceitam*
+essa herança e só escolhem onde apoiar a caixa; a solução 3 a desfaz.
+
+Com o MDT do PE3D em mãos, aceitar não é necessário: os pontos existem.
+
+### O que muda ao ir para a solução 3
+
+```
+hoje          contorno com Z único por edificação   →  caixa, base plana
+por vértice   cada ponto com sua cota real do MDT   →  base acompanha a encosta
+```
+
+A coluna já é `MultiPolygonZ` e suporta Z variável por vértice. A limitação não é do
+banco — é que hoje todos os vértices carregam o mesmo valor.
+
+### O que quebra, e por que isso é bom
+
+`extrudedHeight` do Cesium extruda a partir de um **plano horizontal**. Com base
+inclinada essa API deixa de servir: é preciso gerar a malha do prédio (as faces laterais
+ligando cada vértice da base ao do topo). Isso é `CG_Extrude` do SFCGAL, já instalado —
+e o resultado é geometria 3D de verdade, não "polígono + altura".
+
+**Malha 3D é exatamente o que o `pg2b3dm` consome.** A base inclinada empurra o projeto
+naturalmente para os 3D Tiles, que era o objetivo de aprendizado desde o início. Os dois
+caminhos se encontram aqui.
+
+### Decisão de modelagem: plano ajustado, não recorte pixel a pixel
+
+Prédio real não tem base em degrau acompanhando cada ondulação do chão — tem fundação.
+O correto é ajustar um **plano inclinado** aos pontos do MDT sob o footprint (regressão
+linear), não recortar fielmente cada célula do raster.
+
+É a diferença entre "prédio construído numa encosta" e "prédio derretido sobre o morro".
+
+### Limite que nenhuma solução cruza
+
+A caixa extrudada não é o prédio: ignora recuo de fachada, marquise, pilotis e telhado
+inclinado. Os pavimentos empilhados atacaram parte disso. O resto exigiria fotogrametria
+ou a nuvem de pontos bruta — aí o projeto deixa de ser "cidade 3D" e vira gêmeo digital.
+
+### Ordens de grandeza do erro na base
+
+```
+hoje                    metros      (uma cota para o prédio inteiro)
+MIN sob o footprint     ~1 m        (base plana, mas apoiada no ponto certo)
+plano ajustado          ~25 cm      (o erro do próprio LiDAR)
+```
