@@ -41,6 +41,33 @@ class Edificacao(models.Model):
         help_text="Altitude do chão na base da edificação. É o Z gravado na "
                   "geometria e o que assenta o prédio no relevo.",
     )
+    cota_terreno_pcr = models.DecimalField(
+        max_digits=8,
+        decimal_places=3,
+        null=True,
+        blank=True,
+        verbose_name="Cota original da Prefeitura (m)",
+        help_text="A cota como veio da base municipal, antes da correção pelo MDT. "
+                  "Preservada para permitir auditoria — dado que só existe em forma "
+                  "processada não pode ser conferido.",
+    )
+    cota_terreno_mdt = models.DecimalField(
+        max_digits=8,
+        decimal_places=3,
+        null=True,
+        blank=True,
+        verbose_name="Cota amostrada no MDT (m)",
+        help_text="Cota do terreno medida no LiDAR do PE3D, sob o footprint.",
+    )
+    declividade_pct = models.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        verbose_name="Declividade do terreno (%)",
+        help_text="Inclinação do plano ajustado aos pontos do MDT sob a edificação. "
+                  "Acima de 10% indica encosta.",
+    )
     cota_topo = models.DecimalField(
         max_digits=8,
         decimal_places=3,
