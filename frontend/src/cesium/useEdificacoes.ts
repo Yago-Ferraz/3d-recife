@@ -1,5 +1,5 @@
 import * as Cesium from "cesium";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { buscarGeoJSON, type Bbox } from "../api/edificacoes";
 import { criarCamadaEdificacoes, type CamadaEdificacoes } from "./camadaEdificacoes";
 
@@ -14,23 +14,27 @@ export interface Estatisticas {
   foraDeAlcance: boolean;
 }
 
+interface Opcoes {
+  ativo: boolean;
+  limite: number;
+  onEstatisticas: (s: Estatisticas | null) => void;
+  onCarregando: (b: boolean) => void;
+}
+
 export function useEdificacoes(
   viewerRef: React.RefObject<Cesium.Viewer | null>,
   pronto: boolean,
-  ativo: boolean,
-  limite: number,
+  opcoes: Opcoes,
 ) {
   const camadaRef = useRef<CamadaEdificacoes | null>(null);
   const abortRef = useRef<AbortController | null>(null);
-  const [carregando, setCarregando] = useState(false);
-  const [stats, setStats] = useState<Estatisticas | null>(null);
 
-  // Guarda os valores atuais sem re-registrar o listener a cada mudança deles.
-  // A escrita vai num efeito: mexer em ref durante o render é desaconselhado.
-  const opcoes = useRef({ ativo, limite });
+  // Os valores atuais ficam num ref para o listener da câmera não precisar ser
+  // reinstalado a cada mudança de opção.
+  const atual = useRef(opcoes);
   useEffect(() => {
-    opcoes.current = { ativo, limite };
-  }, [ativo, limite]);
+    atual.current = opcoes;
+  }, [opcoes]);
 
   useEffect(() => {
     const viewer = viewerRef.current;
@@ -41,13 +45,14 @@ export function useEdificacoes(
 
     async function atualizar() {
       const v = viewerRef.current;
-      if (!v || !opcoes.current.ativo) return;
+      const { ativo, limite, onEstatisticas, onCarregando } = atual.current;
+      if (!v || v.isDestroyed() || !ativo) return;
 
       const altitude = v.camera.positionCartographic.height;
       const retangulo = v.camera.computeViewRectangle();
       if (!retangulo || altitude > ALTITUDE_MAXIMA) {
         camada.limpar();
-        setStats({ desenhados: 0, msBusca: 0, msDesenho: 0, bytes: 0, foraDeAlcance: true });
+        onEstatisticas({ desenhados: 0, msBusca: 0, msDesenho: 0, bytes: 0, foraDeAlcance: true });
         return;
       }
 
@@ -64,15 +69,15 @@ export function useEdificacoes(
       const controle = new AbortController();
       abortRef.current = controle;
 
-      setCarregando(true);
+      onCarregando(true);
       try {
         const t0 = performance.now();
-        const geojson = await buscarGeoJSON(bbox, opcoes.current.limite, controle.signal);
+        const geojson = await buscarGeoJSON(bbox, limite, controle.signal);
         const t1 = performance.now();
         const desenhados = camada.desenhar(geojson);
         const t2 = performance.now();
 
-        setStats({
+        onEstatisticas({
           desenhados,
           msBusca: Math.round(t1 - t0),
           msDesenho: Math.round(t2 - t1),
@@ -82,7 +87,7 @@ export function useEdificacoes(
       } catch (e) {
         if ((e as Error).name !== "AbortError") console.error(e);
       } finally {
-        if (abortRef.current === controle) setCarregando(false);
+        if (abortRef.current === controle) onCarregando(false);
       }
     }
 
@@ -101,12 +106,7 @@ export function useEdificacoes(
 
   // Liga/desliga a camada sem refazer nada.
   useEffect(() => {
-    camadaRef.current?.mostrar(ativo);
-    if (ativo) {
-      const viewer = viewerRef.current;
-      if (viewer) viewer.camera.moveEnd.raiseEvent();
-    }
-  }, [ativo, viewerRef]);
-
-  return { stats, carregando };
+    camadaRef.current?.mostrar(opcoes.ativo);
+    if (opcoes.ativo) viewerRef.current?.camera.moveEnd.raiseEvent();
+  }, [opcoes.ativo, viewerRef]);
 }

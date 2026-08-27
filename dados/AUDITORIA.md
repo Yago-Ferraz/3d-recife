@@ -125,3 +125,81 @@ Leitura desses números:
   — o download inteiro é scriptável, nada de clicar no site.
 - O certificado de `www2.recife.pe.gov.br` não valida em cliente padrão (`-k` no curl).
 - 605 MB de GeoJSON: importar com `ogr2ogr` em streaming, nunca `json.load()`.
+
+---
+
+# Auditoria das camadas de endereço e pavimentos
+
+Executada em 2026-08-27, na Fase 3.
+
+## Edificações - Lotes (74.013 feições)
+
+Campos: `DSQFL` (chave de 14 dígitos) e `NMENDCOMP` (endereço completo).
+
+**1 feição em 74.013 tem endereço no lugar da chave** — a primeira do arquivo,
+justamente. As outras 99,99% estão corretas. Serve de lembrete: nunca concluir
+sobre um dataset pelo primeiro registro.
+
+Cobertura: cruza com **206.896 edificações (39,5%)** da base 3D.
+
+## Edificações - Pavimentos (230.356 feições)
+
+Campos: `DSQFL`, `LAYER`, `PAVIMENTO`, `QTAREA_TIPO`, `OBSERVACOE`.
+
+**`PAVIMENTO` é inteiro, não texto** — ao contrário do que diz o dicionário de dados
+publicado. É o número do andar. Logo, o total de pavimentos de um imóvel é
+`MAX(PAVIMENTO)`, **não** `COUNT(*)`: a camada inclui registros que não são andar.
+
+`LAYER` tem 26 valores distintos. Os principais:
+
+```
+1_Pavimento           132.376        Telheiro            34.692
+2_Pavimento            21.726        2_Pavimento_Parcial 21.122
+3_Pavimento             3.988        3_Pavimento_Parcial  3.040
+Acima_04_Pav            2.755        Construção           2.110
+4_Pavimento             1.763        Base_de_Predio       1.505
+```
+
+`PAVIMENTO = 0` aparece 4.474 vezes e não representa andar — filtrado no pipeline.
+
+`Acima_04_Pav` indica que, a partir do 5º andar, a Prefeitura às vezes desenha os
+pavimentos agrupados em vez de um a um.
+
+## ⚠️ Não existe CEDIFNUM nesta camada
+
+**O dado de pavimentos é por LOTE, não por edificação.** Isso resolve a pendência
+aberta na primeira auditoria — e obriga uma decisão de modelagem.
+
+Atribuir `MAX(pavimento)` a todas as edificações do lote está errado: um lote com
+torre de 15 andares também tem a garagem, e ela receberia 15. A prova está nos números:
+
+| Regra usada | metros por pavimento |
+|---|---|
+| Média de todas as edificações do lote | 1,4 m (absurdo) |
+| **Edificação mais alta do lote** | **~3,1 m (correto)** |
+
+## ✅ Validação cruzada entre fontes independentes
+
+Comparando `MAX(PAVIMENTO)` (cadastro administrativo) com a altura da edificação mais
+alta do lote (medição LiDAR) — duas fontes que não se conhecem:
+
+```
+pavimentos   altura do mais alto   m/pavimento
+     1              3,6 m             3,62
+     2              6,2 m             3,11
+     5             14,8 m             2,96
+    10             31,2 m             3,12
+    15             47,0 m             3,13
+    17             51,5 m             3,03
+```
+
+Pé-direito consistente em ~3,1 m de 1 a 17 andares. **As duas bases se validam
+mutuamente**, e isso dá confiança tanto na altura do LiDAR quanto na contagem cadastral.
+
+## Resultado no banco
+
+```
+523.545 edificações
+206.896 com endereço      (39,5%)
+ 73.716 com pavimentos    (14,1% — só a edificação mais alta de cada lote)
+```

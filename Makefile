@@ -78,10 +78,13 @@ dados:            ## Baixa as bases da Prefeitura (idempotente)
 importar:         ## GeoJSON -> tabelas de staging
 	docker compose exec web bash /pipeline/02_importar.sh
 	docker compose exec web bash /pipeline/03_importar_bairros.sh
+	docker compose exec web bash /pipeline/05_importar_atributos.sh
 
-transformar:      ## staging -> tabela do Django
+transformar:      ## staging -> tabela do Django (+ endereco e pavimentos)
 	docker compose exec -e PGPASSWORD=recife web psql -h db -U recife -d recife -f /pipeline/04_transformar.sql
+	docker compose exec -e PGPASSWORD=recife web psql -h db -U recife -d recife -f /pipeline/06_enriquecer.sql
 
 pipeline: dados importar transformar   ## Roda o pipeline inteiro
+	@echo "Pipeline concluido."
 
 .PHONY: dados importar transformar pipeline

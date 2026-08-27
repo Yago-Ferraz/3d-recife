@@ -1,21 +1,32 @@
-import { useEffect, useRef } from "react";
+import { useMemo, useRef } from "react";
 import { useCesiumViewer } from "../cesium/useCesiumViewer";
 import { useEdificacoes, type Estatisticas } from "../cesium/useEdificacoes";
+import { useSelecao } from "../cesium/useSelecao";
 
 interface Props {
   mostrarEdificacoes: boolean;
   limite: number;
   onEstatisticas: (s: Estatisticas | null) => void;
   onCarregando: (b: boolean) => void;
+  onSelecionar: (id: number | null) => void;
 }
 
-export function Mapa({ mostrarEdificacoes, limite, onEstatisticas, onCarregando }: Props) {
+export function Mapa(props: Props) {
   const container = useRef<HTMLDivElement>(null);
   const { viewerRef, pronto } = useCesiumViewer(container);
-  const { stats, carregando } = useEdificacoes(viewerRef, pronto, mostrarEdificacoes, limite);
 
-  useEffect(() => onEstatisticas(stats), [stats, onEstatisticas]);
-  useEffect(() => onCarregando(carregando), [carregando, onCarregando]);
+  const opcoes = useMemo(
+    () => ({
+      ativo: props.mostrarEdificacoes,
+      limite: props.limite,
+      onEstatisticas: props.onEstatisticas,
+      onCarregando: props.onCarregando,
+    }),
+    [props.mostrarEdificacoes, props.limite, props.onEstatisticas, props.onCarregando],
+  );
+
+  useEdificacoes(viewerRef, pronto, opcoes);
+  useSelecao(viewerRef, pronto, props.onSelecionar);
 
   return <div ref={container} className="mapa" />;
 }

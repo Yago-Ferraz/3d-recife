@@ -1,0 +1,73 @@
+import { useEffect, useState } from "react";
+import { buscarEdificacao, type Edificacao } from "../api/edificacoes";
+
+function num(v: string | null, sufixo = "") {
+  if (v === null) return "—";
+  return `${Number(v).toLocaleString("pt-BR", { maximumFractionDigits: 2 })}${sufixo}`;
+}
+
+/** Renderizado com key={id}: o React recria o painel a cada prédio, então o
+ *  estado já nasce limpo e não é preciso zerá-lo à mão. */
+export function Detalhes({ id, onFechar }: { id: number; onFechar: () => void }) {
+  const [dados, setDados] = useState<Edificacao | null>(null);
+  const [erro, setErro] = useState(false);
+
+  useEffect(() => {
+    let cancelado = false;
+    buscarEdificacao(id)
+      .then((d) => !cancelado && setDados(d))
+      .catch(() => !cancelado && setErro(true));
+    return () => {
+      cancelado = true;
+    };
+  }, [id]);
+
+  return (
+    <aside className="detalhes">
+      <button className="fechar" type="button" onClick={onFechar} aria-label="Fechar">
+        ×
+      </button>
+
+      {erro ? (
+        <p className="aviso">Não foi possível carregar.</p>
+      ) : !dados ? (
+        <p className="aviso">Carregando…</p>
+      ) : (
+        <>
+          <h2>{dados.endereco ?? "Endereço não cadastrado"}</h2>
+          <p className="sub">{dados.bairro ?? "bairro não identificado"}</p>
+
+          <dl>
+            <div>
+              <dt>Altura</dt>
+              <dd>{num(dados.altura_m, " m")}</dd>
+            </div>
+            <div>
+              <dt>Pavimentos</dt>
+              <dd>{dados.pavimentos ?? "—"}</dd>
+            </div>
+            <div>
+              <dt>Área construída</dt>
+              <dd>{num(dados.area_m2, " m²")}</dd>
+            </div>
+            <div>
+              <dt>Cota do terreno</dt>
+              <dd>{num(dados.cota_terreno, " m")}</dd>
+            </div>
+            <div>
+              <dt>Cota do topo</dt>
+              <dd>{num(dados.cota_topo, " m")}</dd>
+            </div>
+          </dl>
+
+          <p className="chave">Inscrição {dados.dsqfl}</p>
+
+          <p className="nota">
+            Altura medida por LiDAR. Pavimentos vêm do cadastro <strong>do lote</strong> e
+            descrevem a construção mais alta dele — não necessariamente esta.
+          </p>
+        </>
+      )}
+    </aside>
+  );
+}
