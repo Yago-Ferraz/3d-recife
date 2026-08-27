@@ -83,8 +83,37 @@ Duas regras que governam a performance de tudo:
 | Geração dos tiles 3D | [pg2b3dm](https://github.com/Geodan/pg2b3dm) | Lê geometria 3D do PostGIS e escreve um conjunto 3D Tiles completo. Suporta 3D Tiles 1.1 |
 | Terreno | GDAL + gerador de *quantized-mesh* | Converte o MDT do PE3D no formato de terreno do Cesium |
 | Render | CesiumJS (Apache 2.0) | Globo 3D, streaming de 3D Tiles, clique em feição |
+| Frontend | **Vite + TypeScript + React** | Empacotador rápido; TS porque os tipos são a documentação real do Cesium; React pelo valor de portfólio |
 | Entrega dos arquivos | nginx | 3D Tiles e terreno são arquivos estáticos. Não precisa de servidor especial |
 | Orquestração | Docker Compose + Makefile | Reproduzível |
+
+### React + Cesium — o padrão obrigatório
+
+**O viewer do Cesium não é estado do React.** Ele é criado uma única vez, guardado num
+`useRef`, dentro de um `useEffect` com dependências vazias.
+
+```
+React governa   →  painel lateral, filtros, legenda, busca, rotas
+Cesium governa  →  canvas, câmera, primitivas, loop de renderização
+Fronteira       →  evento do Cesium dispara setState;
+                   React manda para o Cesium por método imperativo no ref
+```
+
+Quando o React precisa afetar a cena (recolorir por filtro, voar até um prédio), é um
+`useEffect` chamando método no ref — **nunca** recriando o viewer.
+
+**Sem Resium.** A biblioteca embrulha o Cesium em componentes declarativos, mas esconde
+a API que o projeto existe para ensinar, e dobra as camadas na hora de depurar.
+
+> **⚠️ Armadilha — Cesium dentro de empacotador**
+> O Cesium não é só JavaScript: ele carrega em runtime uma pasta de assets (Workers,
+> texturas, ícones dos widgets). Empacotar sem tratar isso gera um build que sobe e
+> **quebra só em runtime**, procurando arquivo que não foi copiado. Solução:
+> `vite-plugin-cesium`, que copia os assets e define o `CESIUM_BASE_URL`.
+> É o erro nº 1 de quem coloca Cesium num bundler.
+
+O React entra na **Fase 2**. A Fase 0 usa um `index.html` único com CDN, de propósito:
+é teste de fumaça do ambiente, sem camada de build para atrapalhar o diagnóstico.
 
 Serviços do Compose: `db` · `web` (Django) · `nginx` · `tiler` (pg2b3dm, roda sob demanda).
 
