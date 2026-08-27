@@ -1,0 +1,70 @@
+# Atalhos do Recife 3D.
+#
+# Nota para Windows: o `make` não vem instalado por padrão. Você pode usá-lo
+# pelo Git Bash com make instalado, pelo WSL, ou via `choco install make`.
+# Se não tiver make, cada alvo abaixo é UM comando só — dá para copiar e colar
+# a linha direto no PowerShell.
+#
+# Usamos `docker compose` (v2, subcomando) e não `docker-compose` (v1, binário
+# separado e descontinuado).
+
+# .PHONY declara alvos que não produzem arquivo com aquele nome. Sem isso, se
+# alguém criar uma pasta chamada "logs", o make acharia que o alvo já está
+# pronto e não executaria nada.
+.PHONY: help up down logs ps shell dbshell migrate makemigrations superuser restart build
+
+# Alvo padrão (o primeiro do arquivo): rodar `make` sem argumento lista a ajuda,
+# em vez de disparar algo destrutivo sem querer.
+help:
+	@echo "Alvos disponiveis:"
+	@echo "  make up             - sobe db, web e nginx em background"
+	@echo "  make down           - derruba os containers (mantem o volume do banco)"
+	@echo "  make logs           - acompanha os logs dos tres servicos"
+	@echo "  make ps             - status dos containers"
+	@echo "  make shell          - bash dentro do container web"
+	@echo "  make dbshell        - psql dentro do container db"
+	@echo "  make migrate        - aplica as migrations"
+	@echo "  make makemigrations - gera migrations a partir dos models"
+	@echo "  make superuser      - cria usuario do /admin (interativo)"
+	@echo "  make restart        - reinicia o servico web"
+	@echo "  make build          - reconstroi a imagem do web"
+
+up:
+	docker compose up -d
+
+# `down` sem -v de propósito: o volume pgdata sobrevive. Para zerar o banco de
+# verdade (e reexecutar o db/init/01-extensions.sql) use `docker compose down -v`.
+down:
+	docker compose down
+
+# -f segue o log; --tail=100 evita despejar o histórico inteiro na tela.
+logs:
+	docker compose logs -f --tail=100
+
+ps:
+	docker compose ps
+
+shell:
+	docker compose exec web bash
+
+# As credenciais vêm do docker-compose.yml (usuário e banco "recife").
+dbshell:
+	docker compose exec db psql -U recife -d recife
+
+migrate:
+	docker compose exec web python manage.py migrate
+
+makemigrations:
+	docker compose exec web python manage.py makemigrations
+
+# Interativo: pede usuário e senha no terminal.
+superuser:
+	docker compose exec web python manage.py createsuperuser
+
+# Reinicia só o web. Útil quando você mexe em settings.py — o autoreload do
+# runserver não recarrega mudança de configuração de forma confiável.
+restart:
+	docker compose restart web
+
+build:
+	docker compose build

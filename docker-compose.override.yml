@@ -1,0 +1,36 @@
+# ---------------------------------------------------------------------------
+# Ajuste LOCAL desta máquina — não faz parte do desenho do projeto.
+#
+# POR QUE ESTE ARQUIVO EXISTE:
+# A porta 8080 desta máquina já está ocupada por outro programa: o serviço
+# "MTAgentService" (C:\Program Files\MiniTool ShadowMaker\AgentService.exe),
+# o agente do software de backup MiniTool ShadowMaker, que sobe junto com o
+# Windows e fica escutando na 8080. Com ela tomada, o nginx não consegue
+# publicar a porta e o `docker compose up` falha com:
+#   "bind: Only one usage of each socket address ... is normally permitted"
+#
+# COMO O COMPOSE USA ESTE ARQUIVO:
+# O `docker compose` lê docker-compose.yml e, se existir, MESCLA por cima o
+# docker-compose.override.yml automaticamente (sem precisar de -f). Por isso
+# dá para corrigir a porta aqui sem tocar no docker-compose.yml original.
+#
+# COMO VOLTAR PARA A PORTA 8080 (recomendado quando puder):
+#   1. Desative o agente do MiniTool:
+#        Get-Service MTAgentService
+#        Stop-Service MTAgentService
+#        Set-Service MTAgentService -StartupType Manual     # exige admin
+#   2. Apague este arquivo.
+#   3. docker compose up -d
+#   O frontend volta a atender em http://localhost:8080.
+# ---------------------------------------------------------------------------
+
+services:
+  nginx:
+    # !override diz ao Compose para SUBSTITUIR a lista de portas do arquivo
+    # base. Sem essa marcação, o Compose MESCLA listas somando os itens: a
+    # 8080 original continuaria valendo e o erro de porta ocupada persistiria.
+    ports: !override
+      # 8081 no host -> 80 no container. Só o lado de fora muda; dentro da rede
+      # Docker nada é afetado, e o frontend continua chamando "/api/" relativo,
+      # então a vantagem de mesma origem se mantém intacta.
+      - "8081:80"

@@ -1,0 +1,17 @@
+# Django 5.1.x. O pin < 5.2 evita que um upgrade automático de major quebre
+# a API do GeoDjango no meio do projeto.
+Django>=5.0,<5.2
+
+# Driver do PostgreSQL, geração 3 (psycopg3). O sufixo [binary] traz o libpq
+# já compilado como wheel — sem ele o pip tentaria compilar C na imagem slim.
+psycopg[binary]>=3.2
+
+# Camada de API REST (serializers, viewsets). Instalada na Fase 0 para que a
+# base já esteja pronta; os endpoints de negócio vêm nas fases seguintes.
+djangorestframework
+
+# CORS. No fluxo normal o nginx entrega front e API na MESMA origem
+# (localhost:8080), então CORS nem é acionado. Fica instalado/configurado só
+# para o caso de você rodar o runserver direto na porta 8000 e abrir o
+# index.html de outro lugar — aí a origem difere e o browser exige os headers.
+django-cors-headers

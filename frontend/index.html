@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Recife 3D — Fase 0</title>
+
+  <!--
+    CesiumJS via CDN unpkg, com a versão FIXADA (1.119).
+    Por que fixar em vez de usar "latest"? O Cesium quebra API entre versões
+    menores com alguma frequência; uma atualização automática do CDN derrubaria
+    a página sem que você tivesse tocado no código.
+  -->
+  <link rel="stylesheet" href="https://unpkg.com/cesium@1.119/Build/Cesium/Widgets/widgets.css" />
+
+  <style>
+    html, body { margin: 0; padding: 0; height: 100%; overflow: hidden;
+                 font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+    /* O container do Cesium precisa de altura EXPLÍCITA. Sem isso ele calcula
+       0px e a tela fica preta — é o erro mais comum de quem começa. */
+    #cesiumContainer { width: 100%; height: 100%; }
+
+    #painel {
+      position: absolute; top: 12px; left: 12px; z-index: 10;
+      background: rgba(20, 24, 32, 0.88); color: #e8eef5;
+      padding: 14px 16px; border-radius: 8px; font-size: 13px;
+      max-width: 340px; line-height: 1.5;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    #painel h1 { margin: 0 0 8px; font-size: 15px; letter-spacing: .3px; }
+    #painel .rotulo { color: #8fa3b8; }
+    #painel code { font-size: 12px; word-break: break-word; color: #b8e0a8; }
+    .status-ok   { color: #7ee08a; font-weight: 600; }
+    .status-erro { color: #ff8b7a; font-weight: 600; }
+  </style>
+</head>
+<body>
+
+  <div id="cesiumContainer"></div>
+
+  <!-- Painel de diagnóstico: prova visual de que o frontend fala com a API. -->
+  <div id="painel">
+    <h1>Recife 3D &middot; Fase 0</h1>
+    <div><span class="rotulo">API:</span> <span id="api-status">consultando…</span></div>
+    <div id="api-detalhe"></div>
+  </div>
+
+  <!--
+    CESIUM_BASE_URL precisa ser definido ANTES de carregar o Cesium.js.
+    O Cesium carrega workers, shaders e assets sob demanda, em runtime, a
+    partir desse caminho. Se ele não souber a base, procura os arquivos
+    relativos ao index.html (que não existem aqui) e a cena falha em silêncio.
+  -->
+  <script>
+    window.CESIUM_BASE_URL = "https://unpkg.com/cesium@1.119/Build/Cesium/";
+  </script>
+  <script src="https://unpkg.com/cesium@1.119/Build/Cesium/Cesium.js"></script>
+
+  <script>
+  // =========================================================================
+  // DECISÃO CENTRAL DESTE ARQUIVO: NADA de Cesium ion.
+  //
+  // O ion é o serviço em nuvem da Cesium (imagens Bing, World Terrain, OSM
+  // Buildings). É conveniente, mas:
+  //   1. exige token e conta — o projeto passa a ter uma dependência de
+  //      credencial que caduca e quebra a demo na pior hora;
+  //   2. tem cota de uso; passar dela derruba o mapa;
+  //   3. traz dados de terceiros que competem com os NOSSOS dados — a graça
+  //      do projeto é modelar o Recife com o cadastro da Prefeitura;
+  //   4. não funciona offline nem em rede fechada.
+  //
+  // Por isso: imagery direto do OpenStreetMap e terreno elipsoidal (o padrão
+  // do Cesium quando nenhum terrainProvider é passado). Toda opção abaixo que
+  // desliga widget existe porque aquele widget faria uma chamada ao ion.
+  // =========================================================================
+
+  const viewer = new Cesium.Viewer("cesiumContainer", {
+    // baseLayer recebe uma ImageryLayer pronta. Passando isto, o Viewer NÃO
+    // cria a camada padrão dele (que é do ion) — é este parâmetro, e não o
+    // baseLayerPicker, que evita a requisição ao ion.
+    baseLayer: new Cesium.ImageryLayer(
+      new Cesium.OpenStreetMapImageryProvider({
+        url: "https://tile.openstreetmap.org/",
+      })
+    ),
+
+    // Seletor de camada de fundo: seu catálogo padrão é inteiro do ion.
+    baseLayerPicker: false,
+    // Busca por endereço: o geocoder padrão também é serviço do ion.
+    geocoder: false,
+
+    // Widgets desligados por serem ruído para esta fase (não têm relação com
+    // o ion, mas poluem a tela de um visualizador de cidade):
+    animation: false,          // relógio/velocidade — não há simulação temporal
+    timeline: false,           // linha do tempo — idem
+    fullscreenButton: false,
+    homeButton: false,
+    sceneModePicker: false,    // travamos em 3D; alternar para 2D não faz sentido
+    navigationHelpButton: false,
+    selectionIndicator: false,
+    infoBox: false,            // será reativado quando houver prédio clicável
+
+    // Terreno: NÃO passamos terrainProvider de propósito. O default é o
+    // EllipsoidTerrainProvider (globo liso, zero requisição externa). Nas
+    // fases futuras entra aqui o nosso terreno gerado a partir do MDT local.
+  });
+
+  // O Cesium exibe um crédito do ion no rodapé mesmo sem usar o serviço.
+  // Como não usamos nada deles, trocamos pelo crédito correto: o OSM exige
+  // atribuição por licença (ODbL) — isso não é opcional.
+  viewer.creditDisplay.addStaticCredit(
+    new Cesium.Credit('© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors', true)
+  );
+
+  // Câmera inicial sobre o Recife.
+  //   lon/lat: centro aproximado da área urbana (bairro do Recife / Boa Viagem).
+  //   height 3000 m: enquadra a cidade sem perder o detalhe dos quarteirões.
+  //   pitch -35°: a inclinação é o que faz a cena parecer 3D. Com o padrão
+  //   (-90°, olhando reto para baixo) a extrusão dos prédios ficaria invisível.
+  viewer.camera.setView({
+    destination: Cesium.Cartesian3.fromDegrees(-34.88, -8.05, 3000),
+    orientation: {
+      heading: Cesium.Math.toRadians(0),    // 0 = norte para cima
+      pitch: Cesium.Math.toRadians(-35),
+      roll: 0,
+    },
+  });
+
+  // Caminho relativo: o nginx entrega o HTML e a API na mesma origem, então
+  // o browser nem aciona CORS.
+  const elStatus = document.getElementById("api-status");
+  const elDetalhe = document.getElementById("api-detalhe");
+
+  fetch("/api/edificacoes/?limit=1")
+    .then((r) => r.json())
+    .then((dados) => {
+      elStatus.innerHTML = '<span class="status-ok">API respondendo</span>';
+      elDetalhe.innerHTML =
+        '<div><span class="rotulo">Edificações no banco:</span> ' + dados.count + "</div>";
+    })
+    .catch((erro) => {
+      elStatus.innerHTML = '<span class="status-erro">sem resposta</span>';
+      elDetalhe.textContent = String(erro);
+    });
+  </script>
+</body>
+</html>
