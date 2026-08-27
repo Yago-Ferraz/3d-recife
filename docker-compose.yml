@@ -78,9 +78,28 @@ services:
       - "8080:80"
     volumes:
       - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
-      - ./frontend:/usr/share/nginx/html:ro
+      # A raiz é o BUILD do Vite, não o código-fonte. Em desenvolvimento você
+      # usa o servidor do Vite (porta 5173, com HMR); o nginx serve a versão
+      # compilada, que é o que vai para produção.
+      - ./frontend/dist:/usr/share/nginx/html:ro
       # Reservado para os 3D Tiles e o terreno (fases 4 e 5).
-      - ./tiles:/usr/share/nginx/html/tiles:ro
+      - ./tiles:/srv/tiles:ro
+    depends_on:
+      - web
+
+  frontend:
+    image: node:22-alpine
+    container_name: recife3d-frontend
+    working_dir: /app
+    environment:
+      # Dentro da rede do Compose o Django atende em web:8000. O proxy do Vite
+      # repassa /api para lá, mantendo tudo na mesma origem também em dev.
+      API_PROXY: http://web:8000
+    volumes:
+      - ./frontend:/app
+    ports:
+      - "5173:5173"
+    command: sh -c "npm install && npm run dev -- --host"
     depends_on:
       - web
 

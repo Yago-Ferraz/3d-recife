@@ -1,0 +1,69 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  font-family: system-ui, sans-serif;
+  background: #0d1117;
+  color: #e6edf3;
+}
+
+.mapa {
+  position: absolute;
+  inset: 0;
+}
+
+.painel {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  z-index: 1;
+  min-width: 220px;
+  padding: 16px 18px;
+  border: 1px solid #30363d;
+  border-radius: 10px;
+  background: rgba(13, 17, 23, 0.88);
+  backdrop-filter: blur(6px);
+}
+
+.painel h1 {
+  font-size: 15px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #8ecae6;
+}
+
+.painel dt {
+  margin-top: 14px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #8b949e;
+}
+
+.painel dd {
+  font-size: 26px;
+  font-variant-numeric: tabular-nums;
+}
+
+.painel .erro {
+  font-size: 14px;
+  color: #f85149;
+}
+
+.credito {
+  margin-top: 16px;
+  font-size: 10px;
+  line-height: 1.5;
+  color: #6e7681;
+}
+
+/* A barra de créditos do Cesium é exigência de licença das fontes de imagem.
+   Reposicionada, nunca removida. */
+.cesium-widget-credits {
+  font-size: 10px;
+}
