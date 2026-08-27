@@ -71,6 +71,11 @@ def processar(limite: int | None, tamanho_lote: int) -> None:
     print(f"MDT: {raster.width}x{raster.height} px, "
           f"resolução {abs(raster.transform.a):.2f} m, CRS {raster.crs}")
 
+    # DUAS conexões de propósito: o cursor nomeado (server-side) que percorre
+    # as 523 mil linhas vive dentro de uma transação, e o commit dos UPDATEs a
+    # encerraria — matando o cursor no meio da leitura.
+    #   leitura  = cursor nomeado, streaming, transação longa
+    #   escrita  = conexão própria, commit a cada lote
     conn = psycopg.connect(CONEXAO)
     cur = conn.cursor()
 
@@ -98,7 +103,9 @@ def processar(limite: int | None, tamanho_lote: int) -> None:
     if limite:
         sql += f" LIMIT {limite}"
 
-    leitura = conn.cursor(name="footprints")
+    conn_leitura = psycopg.connect(CONEXAO)
+    leitura = conn_leitura.cursor(name="footprints")
+    leitura.itersize = 5000
     leitura.execute(sql)
 
     atualizados = falhas = 0

@@ -31,6 +31,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 RUN apt-get update && apt-get install -y --no-install-recommends \
         gdal-bin \
         postgresql-client \
+        unzip \
+        p7zip-full \
         libgdal-dev \
         binutils \
         libproj-dev \
