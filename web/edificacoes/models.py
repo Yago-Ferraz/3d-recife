@@ -112,3 +112,49 @@ class Edificacao(models.Model):
 
     def __str__(self):
         return f"Edificação {self.objectid} ({self.dsqfl}) — {self.altura_m} m"
+
+
+class Pavimento(models.Model):
+    """Um pavimento desenhado do cadastro da Prefeitura, já posicionado em altitude."""
+
+    dsqfl = models.CharField(
+        max_length=14,
+        db_index=True,
+        verbose_name="Chave cadastral (DSQFL)",
+        help_text="Lote a que este pavimento pertence.",
+    )
+    pavimento = models.IntegerField(
+        verbose_name="Andar",
+        help_text="Número do andar, a partir de 1.",
+    )
+    camada = models.CharField(
+        max_length=60,
+        verbose_name="Camada de origem",
+        help_text="Rótulo do cadastro: 1_Pavimento, 2_Pavimento_Parcial, Telheiro, etc.",
+    )
+    cota_base = models.DecimalField(
+        max_digits=8,
+        decimal_places=3,
+        verbose_name="Cota da base (m)",
+        help_text="Altitude do piso deste andar.",
+    )
+    cota_topo = models.DecimalField(
+        max_digits=8,
+        decimal_places=3,
+        verbose_name="Cota do topo (m)",
+        help_text="Altitude do teto deste andar.",
+    )
+    geom = models.MultiPolygonField(
+        srid=4326,
+        verbose_name="Contorno do andar",
+        help_text="Contorno próprio deste pavimento — é o que produz os recuos.",
+    )
+
+    class Meta:
+        verbose_name = "Pavimento"
+        verbose_name_plural = "Pavimentos"
+        ordering = ["dsqfl", "pavimento"]
+        indexes = [models.Index(fields=["dsqfl", "pavimento"], name="pav_dsqfl_num_idx")]
+
+    def __str__(self):
+        return f"{self.dsqfl} — andar {self.pavimento}"

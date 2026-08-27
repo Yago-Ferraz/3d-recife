@@ -34,3 +34,21 @@ export async function buscarEdificacao(id: number) {
   if (!r.ok) throw new Error(`edificacao ${r.status}`);
   return (await r.json()) as Edificacao;
 }
+
+export interface RespostaPavimentos {
+  pavimentos: Array<{
+    geometry: { type: "MultiPolygon"; coordinates: number[][][][] };
+    properties: { b: number; t: number; n: number };
+  }>;
+  caixas: Array<{
+    id: number;
+    geometry: { type: "MultiPolygon"; coordinates: number[][][][] };
+    properties: { h: number; z: number };
+  }>;
+}
+
+export async function buscarPavimentos(bbox: Bbox, limite = 8000, signal?: AbortSignal) {
+  const r = await fetch(`/api/pavimentos/?bbox=${bbox.join(",")}&limite=${limite}`, { signal });
+  if (!r.ok) throw new Error(`pavimentos ${r.status}`);
+  return (await r.json()) as RespostaPavimentos;
+}

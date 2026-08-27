@@ -1,7 +1,8 @@
 import * as Cesium from "cesium";
 import { useEffect, useRef } from "react";
-import { buscarGeoJSON, type Bbox } from "../api/edificacoes";
-import { criarCamadaEdificacoes, type CamadaEdificacoes } from "./camadaEdificacoes";
+import { buscarGeoJSON, buscarPavimentos, type Bbox } from "../api/edificacoes";
+import { criarCamadaEdificacoes } from "./camadaEdificacoes";
+import { criarCamadaPavimentos } from "./camadaPavimentos";
 
 /** Acima disso a câmera está longe demais para valer a pena pedir prédios. */
 const ALTITUDE_MAXIMA = 12000;
@@ -14,8 +15,11 @@ export interface Estatisticas {
   foraDeAlcance: boolean;
 }
 
+export type Modo = "caixas" | "pavimentos";
+
 interface Opcoes {
   ativo: boolean;
+  modo: Modo;
   limite: number;
   onEstatisticas: (s: Estatisticas | null) => void;
   onCarregando: (b: boolean) => void;
@@ -26,7 +30,8 @@ export function useEdificacoes(
   pronto: boolean,
   opcoes: Opcoes,
 ) {
-  const camadaRef = useRef<CamadaEdificacoes | null>(null);
+  const { modo } = opcoes;
+  const camadaRef = useRef<{ desenhar: (d: never) => number; limpar: () => void; mostrar: (v: boolean) => void; destruir: () => void } | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
   // Os valores atuais ficam num ref para o listener da câmera não precisar ser
@@ -40,8 +45,9 @@ export function useEdificacoes(
     const viewer = viewerRef.current;
     if (!pronto || !viewer) return;
 
-    const camada = criarCamadaEdificacoes(viewer);
-    camadaRef.current = camada;
+    const camada =
+      modo === "pavimentos" ? criarCamadaPavimentos(viewer) : criarCamadaEdificacoes(viewer);
+    camadaRef.current = camada as never;
 
     async function atualizar() {
       const v = viewerRef.current;
@@ -72,16 +78,19 @@ export function useEdificacoes(
       onCarregando(true);
       try {
         const t0 = performance.now();
-        const geojson = await buscarGeoJSON(bbox, limite, controle.signal);
+        const dados =
+          modo === "pavimentos"
+            ? await buscarPavimentos(bbox, limite, controle.signal)
+            : await buscarGeoJSON(bbox, limite, controle.signal);
         const t1 = performance.now();
-        const desenhados = camada.desenhar(geojson);
+        const desenhados = (camada.desenhar as (d: unknown) => number)(dados);
         const t2 = performance.now();
 
         onEstatisticas({
           desenhados,
           msBusca: Math.round(t1 - t0),
           msDesenho: Math.round(t2 - t1),
-          bytes: JSON.stringify(geojson).length,
+          bytes: JSON.stringify(dados).length,
           foraDeAlcance: false,
         });
       } catch (e) {
@@ -102,7 +111,7 @@ export function useEdificacoes(
       camada.destruir();
       camadaRef.current = null;
     };
-  }, [viewerRef, pronto]);
+  }, [viewerRef, pronto, modo]);
 
   // Liga/desliga a camada sem refazer nada.
   useEffect(() => {

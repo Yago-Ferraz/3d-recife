@@ -1,5 +1,5 @@
 import { CAMADAS_BASE } from "../cesium/camadasBase";
-import type { Estatisticas } from "../cesium/useEdificacoes";
+import type { Estatisticas, Modo } from "../cesium/useEdificacoes";
 
 const LIMITES = [1000, 4000, 10000, 25000];
 
@@ -19,6 +19,8 @@ interface Props {
   carregando: boolean;
   camadaBase: string;
   onCamadaBase: (id: string) => void;
+  modo: Modo;
+  onModo: (m: Modo) => void;
 }
 
 export function Painel({
@@ -30,6 +32,8 @@ export function Painel({
   carregando,
   camadaBase,
   onCamadaBase,
+  modo,
+  onModo,
 }: Props) {
   return (
     <aside className="painel">
@@ -56,6 +60,27 @@ export function Painel({
           <input type="checkbox" checked={mostrar} onChange={(e) => onMostrar(e.target.checked)} />
           <span>Mostrar edificações</span>
         </label>
+
+        <div className="grupo">
+          <span className="rotulo">Detalhe</span>
+          <div className="opcoes">
+            <button
+              type="button"
+              className={`opcao ${modo === "caixas" ? "ativa" : ""}`}
+              onClick={() => onModo("caixas")}
+            >
+              Caixas
+            </button>
+            <button
+              type="button"
+              className={`opcao ${modo === "pavimentos" ? "ativa" : ""}`}
+              onClick={() => onModo("pavimentos")}
+              title="Empilha o contorno de cada andar, revelando os recuos"
+            >
+              Por pavimento
+            </button>
+          </div>
+        </div>
 
         <div className="grupo">
           <span className="rotulo">Fonte</span>
