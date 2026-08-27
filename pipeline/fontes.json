@@ -95,18 +95,16 @@
       "nome": "PE3D — Modelo Digital de Terreno (RASTER)",
       "url": "https://www.pe3d.pe.gov.br/mapa.php",
       "fase": 5,
-      "automatizavel": false,
-      "motivo": "O portal exige cadastro e login; não há API pública de download.",
+      "automatizavel": "parcial",
+      "motivo": "Login protegido por CAPTCHA (controle de acesso deliberado). O download em si é automatizado por pipeline/pe3d.py; o captcha é resolvido pelo usuário uma vez e a sessão fica salva.",
       "destino": "dados/brutos/pe3d/mdt/",
       "formato": "ZIP contendo .tif/.tiff, em UTM SIRGAS 2000 fuso 25S (EPSG:31985)",
       "descricao": "Chão nu do Recife. Usado para (a) servir terreno próprio no Cesium e (b) amostrar a cota real sob cada footprint, desfazendo a base plana.",
       "passos": [
-        "Abrir https://www.pe3d.pe.gov.br/mapa.php e clicar em 'Cadastrar-se' (gratuito, sem cobrança por nenhum produto)",
-        "Tipo do Arquivo: marcar 'Modelo Digital de Terreno (RASTER)'",
-        "Camadas: trocar de 'Quadrículas' (padrão) para 'Municípios'",
-        "Município: digitar RECIFE. No mapa, verde escuro = todos os arquivos disponíveis",
-        "Baixar e extrair os .tif em dados/brutos/pe3d/mdt/",
-        "Rodar: make terreno && make cotas"
+        "Cadastro gratuito em https://www.pe3d.pe.gov.br/mapa.php",
+        "export PE3D_USUARIO='seu@email' e PE3D_SENHA='sua-senha'",
+        "make terreno  (baixa e processa; pede o captcha na primeira vez)",
+        "make cotas    (amostra o MDT sob cada footprint)"
       ],
       "alternativa": "Plugin de QGIS que automatiza após o login: https://plugins.qgis.org/plugins/pe3d_downloader/ (código em https://github.com/weraclitof/qgis-pe3d-downloader)",
       "nota": "Cotas ORTOMÉTRICAS (referidas ao geoide) em UTM SIRGAS 2000 25S. O Cesium espera elipsoidais — a correção geoidal é obrigatória, senão a cidade inteira desloca na vertical de forma uniforme (o que parece certo e não é).",
@@ -119,21 +117,23 @@
         "Modelo Digital de Terreno (XYZ)",
         "Ortoimagem",
         "Intensidade-Hipsometria"
-      ]
+      ],
+      "comando": "make pe3d"
     },
     {
       "apelido": "pe3d_mds",
       "nome": "PE3D — Modelo Digital de Elevação (RASTER)",
       "url": "https://www.pe3d.pe.gov.br/mapa.php",
       "fase": 6,
-      "automatizavel": false,
+      "automatizavel": "parcial",
       "motivo": "Mesmo portal, mesmo login.",
       "destino": "dados/brutos/pe3d/mds/",
       "formato": "ZIP contendo .tif/.tiff",
       "descricao": "O portal chama de 'Modelo Digital de Elevação' o que a literatura chama de MDS: o topo de tudo (telhados e copas). OPCIONAL — permitiria descobrir se o telhado é laje plana ou inclinado. Não é necessário para a altura, que a Prefeitura já entregou pronta.",
       "passos": [
         "Mesmo fluxo do MDT, marcando 'Modelo Digital de Elevação (RASTER)'"
-      ]
+      ],
+      "comando": "make pe3d-mds"
     }
   ]
 }

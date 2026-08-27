@@ -17,16 +17,15 @@ if ! ls "$ENTRADA"/*.tif "$ENTRADA"/*.tiff >/dev/null 2>&1; then
   cat <<AVISO
 ==> Nenhum .tif encontrado em ${ENTRADA}
 
-    O MDT do PE3D precisa ser baixado manualmente (o portal exige cadastro):
+    O download é feito por 'make pe3d', que roda na SUA máquina (precisa de
+    terminal interativo para o captcha do portal):
 
-      1. Criar conta em https://pe3d.pe.gov.br
-      2. Produto: "Modelo Digital de Terreno (RASTER)"
-      3. Município: RECIFE
-      4. Extrair os .tif em dados/brutos/pe3d/mdt/
-      5. Rodar de novo: make terreno
-
-    Alternativa com login automatizado: plugin de QGIS
-      https://plugins.qgis.org/plugins/pe3d_downloader/
+      1. Cadastro gratuito em https://www.pe3d.pe.gov.br/mapa.php
+      2. No seu terminal:
+           export PE3D_USUARIO='seu@email'
+           export PE3D_SENHA='sua-senha'
+           make pe3d
+      3. Rodar de novo: make terreno
 
 AVISO
   exit 1

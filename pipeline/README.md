@@ -95,20 +95,38 @@ dentro da geometria.
 
 ## Terreno do PE3D (fase 5)
 
-O MDT do PE3D é o **único dado do projeto que não dá para baixar por script**: o portal
-exige cadastro e não tem API pública.
+```
+1. Cadastro gratuito em https://www.pe3d.pe.gov.br/mapa.php
+2. No SEU terminal (não dentro do container):
+     export PE3D_USUARIO='seu@email'      # PowerShell: $env:PE3D_USUARIO='...'
+     export PE3D_SENHA='sua-senha'
+3. make terreno    # baixa, junta as folhas, corrige o referencial, gera overviews
+4. make cotas      # amostra o MDT sob cada footprint
+```
 
-Passo a passo verificado no portal (https://www.pe3d.pe.gov.br/mapa.php):
+`make terreno` já depende de `make pe3d`, então o download acontece sozinho.
+
+### O captcha
+
+O login do portal é protegido por CAPTCHA — **de propósito**. Resolver isso por script
+seria contornar um controle de acesso, então o downloader faz o contrário: salva a
+imagem em `dados/brutos/pe3d/captcha.png`, você abre e digita o código uma vez.
+
+O cookie de sessão fica em `dados/brutos/pe3d/.sessao` (fora do git) e é reaproveitado
+nas execuções seguintes — o captcha só volta a aparecer quando a sessão expira.
+
+Por isso `make pe3d` roda na **sua máquina**, não no container: precisa de terminal
+interativo. Os passos seguintes rodam no container, que é onde o GDAL vive.
+
+O script traduz os códigos internos do formulário do portal:
 
 ```
-1. Cadastrar-se no portal (gratuito — o PE3D não cobra por nenhum produto)
-2. Tipo do Arquivo: marcar "Modelo Digital de Terreno (RASTER)"
-3. Camadas: trocar de "Quadrículas" (o padrão) para "Municípios"
-4. Município: digitar RECIFE
-     no mapa, verde escuro = todos os arquivos disponíveis
-5. Extrair os .tif em dados/brutos/pe3d/mdt/
-6. make terreno    # junta as folhas, corrige o referencial, gera overviews
-7. make cotas      # amostra o MDT sob cada footprint
+mdt        Modelo Digital de Terreno (RASTER)     <- é o que o projeto usa
+mdt_xyz    Modelo Digital de Terreno (XYZ)
+mds        Modelo Digital de Elevação (RASTER)
+mds_xyzi   Modelo Digital de Elevação (XYZI)
+orto       Ortoimagem
+hipso      Intensidade-Hipsometria
 ```
 
 **O Recife está na escala 1:1.000** — a de maior precisão do programa, junto com os
