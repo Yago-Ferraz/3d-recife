@@ -101,8 +101,12 @@ export function useTerreno(
         });
         if (!cancelado && !viewer.isDestroyed()) {
           viewer.terrainProvider = provedor;
-          // Sem iluminação o relevo é desenhado sem sombra e fica difícil de
-          // perceber, mesmo estando lá.
+          // A luz não segue o relógio da cena: se o Recife caísse no lado
+          // noturno, a imagem de fundo ficaria preta e pareceria ter sumido.
+          // Uma luz fixa e oblíqua marca as encostas sem escurecer nada.
+          viewer.scene.light = new Cesium.DirectionalLight({
+            direction: new Cesium.Cartesian3(0.35, -0.5, -0.79),
+          });
           viewer.scene.globe.enableLighting = true;
           console.info("terreno do PE3D ativo");
         }
