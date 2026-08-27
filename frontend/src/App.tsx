@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import { CAMADA_PADRAO } from "./cesium/camadasBase";
 import type { Estatisticas } from "./cesium/useEdificacoes";
 import { Detalhes } from "./components/Detalhes";
 import { Mapa } from "./components/Mapa";
@@ -10,6 +11,7 @@ export default function App() {
   const [stats, setStats] = useState<Estatisticas | null>(null);
   const [carregando, setCarregando] = useState(false);
   const [selecionado, setSelecionado] = useState<number | null>(null);
+  const [camadaBase, setCamadaBase] = useState(CAMADA_PADRAO.id);
 
   const onEstatisticas = useCallback((s: Estatisticas | null) => setStats(s), []);
   const onCarregando = useCallback((b: boolean) => setCarregando(b), []);
@@ -23,6 +25,7 @@ export default function App() {
         onEstatisticas={onEstatisticas}
         onCarregando={onCarregando}
         onSelecionar={onSelecionar}
+        camadaBase={camadaBase}
       />
       <Painel
         mostrar={mostrar}
@@ -31,6 +34,8 @@ export default function App() {
         onLimite={setLimite}
         stats={stats}
         carregando={carregando}
+        camadaBase={camadaBase}
+        onCamadaBase={setCamadaBase}
       />
       {selecionado !== null && (
         <Detalhes key={selecionado} id={selecionado} onFechar={() => setSelecionado(null)} />

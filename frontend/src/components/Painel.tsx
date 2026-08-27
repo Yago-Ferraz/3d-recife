@@ -1,3 +1,4 @@
+import { CAMADAS_BASE } from "../cesium/camadasBase";
 import type { Estatisticas } from "../cesium/useEdificacoes";
 
 const LIMITES = [1000, 4000, 10000, 25000];
@@ -16,14 +17,41 @@ interface Props {
   onLimite: (v: number) => void;
   stats: Estatisticas | null;
   carregando: boolean;
+  camadaBase: string;
+  onCamadaBase: (id: string) => void;
 }
 
-export function Painel({ mostrar, onMostrar, limite, onLimite, stats, carregando }: Props) {
+export function Painel({
+  mostrar,
+  onMostrar,
+  limite,
+  onLimite,
+  stats,
+  carregando,
+  camadaBase,
+  onCamadaBase,
+}: Props) {
   return (
     <aside className="painel">
       <h1>Recife 3D</h1>
 
       <section>
+        <div className="grupo primeiro">
+          <span className="rotulo">Imagem de fundo</span>
+          <div className="opcoes">
+            {CAMADAS_BASE.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                className={`opcao ${c.id === camadaBase ? "ativa" : ""}`}
+                onClick={() => onCamadaBase(c.id)}
+              >
+                {c.nome}
+              </button>
+            ))}
+          </div>
+        </div>
+
         <label className="chave">
           <input type="checkbox" checked={mostrar} onChange={(e) => onMostrar(e.target.checked)} />
           <span>Mostrar edificações</span>

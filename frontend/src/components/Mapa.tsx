@@ -1,4 +1,5 @@
 import { useMemo, useRef } from "react";
+import { useCamadaBase } from "../cesium/useCamadaBase";
 import { useCesiumViewer } from "../cesium/useCesiumViewer";
 import { useEdificacoes, type Estatisticas } from "../cesium/useEdificacoes";
 import { useSelecao } from "../cesium/useSelecao";
@@ -9,6 +10,7 @@ interface Props {
   onEstatisticas: (s: Estatisticas | null) => void;
   onCarregando: (b: boolean) => void;
   onSelecionar: (id: number | null) => void;
+  camadaBase: string;
 }
 
 export function Mapa(props: Props) {
@@ -25,6 +27,7 @@ export function Mapa(props: Props) {
     [props.mostrarEdificacoes, props.limite, props.onEstatisticas, props.onCarregando],
   );
 
+  useCamadaBase(viewerRef, pronto, props.camadaBase);
   useEdificacoes(viewerRef, pronto, opcoes);
   useSelecao(viewerRef, pronto, props.onSelecionar);
 

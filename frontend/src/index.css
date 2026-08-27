@@ -242,3 +242,11 @@ body,
   line-height: 1.5;
   color: #8b949e;
 }
+
+.grupo.primeiro {
+  margin-top: 0;
+}
+
+.opcoes {
+  flex-wrap: wrap;
+}
