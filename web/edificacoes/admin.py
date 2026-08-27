@@ -1,11 +1,3 @@
-"""
-Admin do app de edificações.
-
-Serve como ferramenta de INSPEÇÃO do dado importado — é onde você confere se a
-carga da Fase 1 trouxe alturas plausíveis e bairros preenchidos, sem precisar
-abrir o psql.
-"""
-
 from django.contrib.gis import admin
 
 from .models import Edificacao
@@ -13,23 +5,38 @@ from .models import Edificacao
 
 @admin.register(Edificacao)
 class EdificacaoAdmin(admin.GISModelAdmin):
-    # GISModelAdmin (e não o ModelAdmin comum) renderiza o campo geométrico
-    # como um mapinha OpenLayers na tela de edição, em vez de um textarea com
-    # WKT ilegível. Ele não usa Cesium ion nem chave de API.
-    list_display = (
-        "objectid",
-        "dsqfl",
-        "bairro",
-        "altura_m",
-        "pavimentos",
-        "area_m2",
-        "fonte",
-    )
+    list_display = ("objectid", "dsqfl", "bairro", "altura_m", "pavimentos", "area_m2", "fonte")
     list_filter = ("fonte", "bairro")
     search_fields = ("objectid", "dsqfl", "endereco", "bairro")
-    # Sem list_per_page baixo, o admin tentaria contar 523 mil linhas e paginar
-    # pesado; 50 mantém a tela responsiva.
     list_per_page = 50
-    # Campos que a importação calcula: exibidos, mas não editáveis à mão para
-    # não criar divergência silenciosa com a geometria.
-    readonly_fields = ("area_m2",)
+    show_full_result_count = False  # evita COUNT(*) em 523 mil linhas a cada tela
+
+    fieldsets = (
+        ("Identidade", {
+            "fields": ("objectid", "dsqfl", "cedifnum", "fonte"),
+            "description": "De onde este registro veio e como encontrá-lo no cadastro "
+                           "municipal. A dupla DSQFL + nº da edificação identifica um "
+                           "prédio na cidade.",
+        }),
+        ("Altura", {
+            "fields": ("altura_m", "cota_terreno", "cota_topo"),
+            "description": "Alturas derivadas de LiDAR pela Prefeitura. "
+                           "<strong>cota do topo − cota do terreno = altura</strong>; "
+                           "divergência aí indica problema na importação.",
+        }),
+        ("Descrição", {
+            "fields": ("bairro", "endereco", "pavimentos", "area_m2"),
+            "description": "Endereço e pavimentos ainda não são preenchidos — "
+                           "dependem do cruzamento com outras camadas da Prefeitura.",
+        }),
+        ("Geometria", {
+            "fields": ("geom",),
+            "description": "Footprint com Z. O mapa abaixo é OpenLayers, do próprio "
+                           "Django — não usa Cesium nem chave de API.",
+        }),
+    )
+
+    # O dado vem do pipeline, não da tela. Editar aqui criaria divergência
+    # silenciosa que a próxima carga apagaria sem avisar.
+    readonly_fields = ("objectid", "dsqfl", "cedifnum", "fonte",
+                       "altura_m", "cota_terreno", "cota_topo", "area_m2")

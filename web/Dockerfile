@@ -30,6 +30,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 # não emagreceria em nada.
 RUN apt-get update && apt-get install -y --no-install-recommends \
         gdal-bin \
+        postgresql-client \
         libgdal-dev \
         binutils \
         libproj-dev \

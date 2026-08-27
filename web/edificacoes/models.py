@@ -4,22 +4,101 @@ from django.contrib.gis.db import models
 class Edificacao(models.Model):
     """Edificação do cadastro da Prefeitura do Recife (base "Edificações 3D")."""
 
-    objectid = models.BigIntegerField(db_index=True)
-    dsqfl = models.CharField(max_length=14, db_index=True)
-    cedifnum = models.IntegerField(null=True)
+    objectid = models.BigIntegerField(
+        db_index=True,
+        verbose_name="OBJECTID de origem",
+        help_text="Identificador da feição no arquivo original da Prefeitura. "
+                  "Use para conferir um registro contra a fonte.",
+    )
+    dsqfl = models.CharField(
+        max_length=14,
+        db_index=True,
+        verbose_name="Chave cadastral (DSQFL)",
+        help_text="Chave do imóvel no cadastro municipal, 14 dígitos: "
+                  "Distrito, Setor, Quadra, Face e Lote. É por ela que esta base "
+                  "se liga às camadas de endereço e de pavimentos.",
+    )
+    cedifnum = models.IntegerField(
+        null=True,
+        verbose_name="Nº da edificação no lote",
+        help_text="Um mesmo lote pode ter várias construções (casa, edícula, "
+                  "garagem). Este número distingue uma da outra.",
+    )
 
-    altura_m = models.DecimalField(max_digits=6, decimal_places=2)
-    cota_terreno = models.DecimalField(max_digits=8, decimal_places=3, null=True)
-    cota_topo = models.DecimalField(max_digits=8, decimal_places=3, null=True)
-    area_m2 = models.DecimalField(max_digits=12, decimal_places=2, null=True)
+    altura_m = models.DecimalField(
+        max_digits=6,
+        decimal_places=2,
+        verbose_name="Altura (m)",
+        help_text="Altura da edificação acima do solo, derivada de LiDAR pela "
+                  "Prefeitura (campo MDS da origem, que apesar do nome é a "
+                  "diferença entre a cota do topo e a do terreno).",
+    )
+    cota_terreno = models.DecimalField(
+        max_digits=8,
+        decimal_places=3,
+        null=True,
+        verbose_name="Cota do terreno (m)",
+        help_text="Altitude do chão na base da edificação. É o Z gravado na "
+                  "geometria e o que assenta o prédio no relevo.",
+    )
+    cota_topo = models.DecimalField(
+        max_digits=8,
+        decimal_places=3,
+        null=True,
+        verbose_name="Cota do topo (m)",
+        help_text="Altitude do telhado. Guardada junto com a cota do terreno "
+                  "para permitir auditar a altura: topo − terreno deve dar altura.",
+    )
+    area_m2 = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        null=True,
+        verbose_name="Área do footprint (m²)",
+        help_text="Área da projeção da edificação no chão, vinda da origem. "
+                  "Materializada porque a geometria está em graus, e calcular "
+                  "área em metros exigiria conversão a cada consulta.",
+    )
 
-    bairro = models.CharField(max_length=100, null=True, blank=True, db_index=True)
-    endereco = models.CharField(max_length=200, null=True, blank=True)
-    pavimentos = models.IntegerField(null=True, blank=True)
-    fonte = models.CharField(max_length=20, default="pcr")
+    bairro = models.CharField(
+        max_length=100,
+        null=True,
+        blank=True,
+        db_index=True,
+        verbose_name="Bairro",
+        help_text="Preenchido por cruzamento espacial com a camada de bairros. "
+                  "Vazio quando a edificação cai fora dos limites publicados.",
+    )
+    endereco = models.CharField(
+        max_length=200,
+        null=True,
+        blank=True,
+        verbose_name="Endereço",
+        help_text="Vem por cruzamento de DSQFL com a camada Edificações-Lotes. "
+                  "Ainda não preenchido.",
+    )
+    pavimentos = models.IntegerField(
+        null=True,
+        blank=True,
+        verbose_name="Pavimentos",
+        help_text="Contagem de andares, obtida contando registros na camada "
+                  "Edificações-Pavimentos (um registro por andar). Não é "
+                  "estimativa por altura. Ainda não preenchido.",
+    )
+    fonte = models.CharField(
+        max_length=20,
+        default="pcr",
+        verbose_name="Fonte do dado",
+        help_text="De onde veio o registro. 'pcr' = Prefeitura do Recife.",
+    )
 
-    # dim=3: o Z de cada vértice carrega a cota do terreno, já preenchida na origem.
-    geom = models.MultiPolygonField(srid=4326, dim=3)
+    geom = models.MultiPolygonField(
+        srid=4326,
+        dim=3,
+        verbose_name="Footprint 3D",
+        help_text="Contorno da edificação em WGS84 (graus). Cada vértice tem Z, "
+                  "que carrega a cota do terreno — é o que permite extrudar o "
+                  "prédio a partir do chão real, e não de uma base plana.",
+    )
 
     class Meta:
         verbose_name = "Edificação"

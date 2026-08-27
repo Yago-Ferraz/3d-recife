@@ -65,6 +65,12 @@ services:
       - ./web:/app
       # Onde o pipeline vai gravar os arquivos baixados (fase 1).
       - ./dados:/dados
+      # Os scripts de ETL rodam aqui dentro: é este container que tem GDAL e psql.
+      - ./pipeline:/pipeline
+    ports:
+      # Acesso direto ao Django, sem passar pelo nginx. Útil para o admin e
+      # para separar "problema de proxy" de "problema de aplicação".
+      - "8000:8000"
     depends_on:
       db:
         condition: service_healthy

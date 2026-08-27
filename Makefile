@@ -68,3 +68,20 @@ restart:
 
 build:
 	docker compose build
+
+# ---- Pipeline de dados -----------------------------------------------------
+# Ver pipeline/README.md para o porquê de cada etapa.
+
+dados:            ## Baixa as bases da Prefeitura (idempotente)
+	python pipeline/ingestor.py --fase 1
+
+importar:         ## GeoJSON -> tabelas de staging
+	docker compose exec web bash /pipeline/02_importar.sh
+	docker compose exec web bash /pipeline/03_importar_bairros.sh
+
+transformar:      ## staging -> tabela do Django
+	docker compose exec -e PGPASSWORD=recife web psql -h db -U recife -d recife -f /pipeline/04_transformar.sql
+
+pipeline: dados importar transformar   ## Roda o pipeline inteiro
+
+.PHONY: dados importar transformar pipeline

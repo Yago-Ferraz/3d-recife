@@ -1,0 +1,94 @@
+# Pipeline de dados
+
+Do arquivo publicado pela Prefeitura até a tabela que a API consulta.
+
+## Como rodar
+
+Com o ambiente no ar (`make up`):
+
+```bash
+make pipeline
+```
+
+Isso executa, em ordem:
+
+| Passo | Script | O que faz |
+|---|---|---|
+| 1 | `ingestor.py` | Baixa as bases do portal da Prefeitura |
+| 2 | `02_importar.sh` | GeoJSON → `staging_edif3d` (523.547 linhas) |
+| 3 | `03_importar_bairros.sh` | GeoJSON → `staging_bairros` (94 linhas) |
+| 4 | `04_transformar.sql` | staging → `edificacoes_edificacao` |
+
+Cada passo também roda sozinho:
+
+```bash
+make dados         # só baixar
+make importar      # só carregar o staging
+make transformar   # só reconstruir a tabela final
+```
+
+Rodar duas vezes é seguro: o download pula o que já existe e a transformação
+reconstrói a tabela final do zero.
+
+## Por que duas camadas de tabela
+
+```
+arquivo da PCR  →  staging_*  →  edificacoes_edificacao
+                   nomes crus     modelo do Django
+                   da origem
+```
+
+O staging preserva a origem fielmente: `MDS`, `DSQFL`, `CEDIFNUM`, e até o campo
+`db2gse.st_area(shape)` com o nome herdado do DB2 onde essa base nasceu.
+
+Isso compra três coisas:
+
+1. **Corrigir a transformação não exige rebaixar 605 MB.** Errou o mapeamento?
+   Roda o passo 4 de novo, em 20 segundos.
+2. **Dá para auditar.** Comparar staging com a tabela final prova que nada se
+   perdeu no caminho.
+3. **Separar ingestão de transformação.** Cada passo falha por um motivo só, e
+   você sabe onde olhar.
+
+O staging é `UNLOGGED`: não escreve no WAL. É descartável — se o banco cair no
+meio da carga, você roda de novo. Pagar durabilidade nele seria desperdício.
+
+## Índices
+
+Os índices são criados **depois** da carga, nunca antes. Com o índice existindo
+durante o `INSERT`, cada uma das 523 mil linhas paga uma atualização de árvore —
+e no caso do índice espacial GiST, rebalanceamento. Criando no fim, o Postgres
+ordena tudo de uma vez.
+
+Mesma lógica para o `COPY` em vez de `INSERT`: um `INSERT` por linha
+desperdiçaria meio milhão de idas e voltas ao banco.
+
+Tempos medidos nesta máquina:
+
+```
+importação do staging (523.547 feições)   30 s
+transformação + join espacial             19 s
+criação dos 3 índices                      1 s
+```
+
+## Truques que valem conhecer
+
+**`/vsizip/`** — sistema de arquivos virtual do GDAL. O `ogr2ogr` lê o GeoJSON
+de dentro do ZIP em streaming, sem descompactar 605 MB em disco:
+
+```
+/vsizip//dados/brutos/edificacoes-3d.zip/Edificacoes 3D.geojson
+```
+
+**`ST_PointOnSurface` e não `ST_Centroid`** — no join espacial que descobre o
+bairro. O centroide de um polígono em "L" ou em "U" pode cair fora dele, e o
+prédio não casaria com bairro nenhum. `ST_PointOnSurface` garante um ponto
+dentro da geometria.
+
+## Pendências conhecidas
+
+- **7.086 edificações (1,4%) sem bairro.** Investigado: só 42 estão a menos de
+  1 m da borda, então não é arredondamento de fronteira — a camada de bairros
+  publicada tem buracos reais. 3.458 estão a mais de 100 m de qualquer bairro.
+- **Endereço e pavimentos vazios.** Dependem das camadas Edificações-Lotes e
+  Edificações-Pavimentos, que entram na Fase 3.
