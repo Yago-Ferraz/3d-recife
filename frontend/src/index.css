@@ -250,3 +250,14 @@ body,
 .opcoes {
   flex-wrap: wrap;
 }
+
+.chave.desabilitada {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.aviso.pequeno {
+  margin-top: 5px;
+  font-size: 10px;
+  line-height: 1.45;
+}

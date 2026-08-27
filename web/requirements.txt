@@ -22,3 +22,7 @@ drf-spectacular
 # Profiler de requisições: tempo, número de queries e o SQL de cada uma.
 # Ligado apenas em DEBUG — ele grava cada request no banco e custa caro.
 django-silk
+
+# Leitura de raster (MDT do PE3D). Usado para amostrar a cota real sob cada
+# footprint e desfazer a base plana herdada da base municipal.
+rasterio

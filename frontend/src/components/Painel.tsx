@@ -1,4 +1,5 @@
 import { CAMADAS_BASE } from "../cesium/camadasBase";
+import type { EstadoTerreno } from "../cesium/useTerreno";
 import type { Estatisticas, Modo } from "../cesium/useEdificacoes";
 
 const LIMITES = [1000, 4000, 10000, 25000];
@@ -21,6 +22,9 @@ interface Props {
   onCamadaBase: (id: string) => void;
   modo: Modo;
   onModo: (m: Modo) => void;
+  terreno: EstadoTerreno | null;
+  terrenoAtivo: boolean;
+  onTerreno: (v: boolean) => void;
 }
 
 export function Painel({
@@ -34,6 +38,9 @@ export function Painel({
   onCamadaBase,
   modo,
   onModo,
+  terreno,
+  terrenoAtivo,
+  onTerreno,
 }: Props) {
   return (
     <aside className="painel">
@@ -92,6 +99,22 @@ export function Painel({
               3D Tiles
             </button>
           </div>
+        </div>
+
+        <div className="grupo">
+          <span className="rotulo">Relevo</span>
+          <label className={`chave ${terreno?.estado !== "pronto" ? "desabilitada" : ""}`}>
+            <input
+              type="checkbox"
+              checked={terrenoAtivo}
+              disabled={terreno?.estado !== "pronto"}
+              onChange={(e) => onTerreno(e.target.checked)}
+            />
+            <span>Terreno do PE3D</span>
+          </label>
+          {terreno && terreno.estado !== "pronto" && (
+            <p className="aviso pequeno">{terreno.detalhe}</p>
+          )}
         </div>
 
         <div className="grupo">

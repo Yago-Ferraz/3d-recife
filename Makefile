@@ -85,7 +85,13 @@ transformar:      ## staging -> tabela do Django (+ endereco e pavimentos)
 	docker compose exec -e PGPASSWORD=recife web psql -h db -U recife -d recife -f /pipeline/06_enriquecer.sql
 	docker compose exec -e PGPASSWORD=recife web psql -h db -U recife -d recife -f /pipeline/07_pavimentos.sql
 
+terreno:          ## Processa o MDT do PE3D (exige download manual antes)
+	docker compose exec web bash /pipeline/08_terreno.sh
+
+cotas:            ## Amostra o MDT sob cada footprint e desfaz a base plana
+	docker compose exec web python /pipeline/09_cotas.py
+
 pipeline: dados importar transformar   ## Roda o pipeline inteiro
 	@echo "Pipeline concluido."
 
-.PHONY: dados importar transformar pipeline
+.PHONY: dados importar transformar terreno cotas pipeline

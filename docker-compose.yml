@@ -90,6 +90,8 @@ services:
       - ./frontend/dist:/usr/share/nginx/html:ro
       # Reservado para os 3D Tiles e o terreno (fases 4 e 5).
       - ./tiles:/srv/tiles:ro
+      # Terreno derivado do MDT do PE3D (fase 5).
+      - ./dados/derivados/terreno:/srv/terreno:ro
     depends_on:
       - web
 

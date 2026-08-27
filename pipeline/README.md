@@ -92,3 +92,47 @@ dentro da geometria.
   publicada tem buracos reais. 3.458 estão a mais de 100 m de qualquer bairro.
 - **Endereço e pavimentos vazios.** Dependem das camadas Edificações-Lotes e
   Edificações-Pavimentos, que entram na Fase 3.
+
+## Terreno do PE3D (fase 5)
+
+O MDT do PE3D é o **único dado do projeto que não dá para baixar por script**: o portal
+exige cadastro e não tem API pública.
+
+```
+1. Criar conta em https://pe3d.pe.gov.br  (gratuito)
+2. Produto: "Modelo Digital de Terreno (RASTER)"
+3. Município: RECIFE  (baixar por município, não por quadrícula)
+4. Extrair os .tif em dados/brutos/pe3d/mdt/
+5. make terreno    # junta as folhas, corrige o referencial, gera overviews
+6. make cotas      # amostra o MDT sob cada footprint
+```
+
+Alternativa com login automatizado: [plugin de QGIS](https://plugins.qgis.org/plugins/pe3d_downloader/).
+
+### Para que serve
+
+**a) Relevo.** Sem terreno o Cesium desenha o elipsoide liso e o Recife fica achatado —
+sem Casa Amarela, sem Dois Irmãos, sem o Morro da Conceição.
+
+**b) Desfazer a terraplanagem.** A base municipal traz UMA cota por edificação. Em
+encosta isso deixa o prédio enterrado de um lado e flutuando do outro, em ~24% das
+edificações. `make cotas` amostra o raster nos vértices do contorno e ajusta um plano
+inclinado.
+
+> **⚠️ Referencial altimétrico**
+> As cotas do PE3D são **ortométricas** (referidas ao geoide); o Cesium espera
+> **elipsoidais**. O script tenta a conversão via grade geoidal do PROJ e **avisa** se
+> ela não estiver disponível. Sem a correção a cidade inteira desloca na vertical de
+> forma uniforme — e uniforme é traiçoeiro, porque *parece* certo.
+> Para instalar as grades: `projsync --area-of-use Brazil` dentro do container.
+
+### Por que plano ajustado, e não a cota de cada pixel
+
+Prédio real tem fundação — não acompanha cada ondulação do chão. Recortar o raster
+fielmente produziria um prédio derretido sobre o morro. O ajuste por mínimos quadrados
+nos vértices dá a inclinação da fundação.
+
+### Estado na interface
+
+`GET /api/terreno/` informa se o terreno existe. O painel mostra a opção
+"Terreno do PE3D" desabilitada com a explicação enquanto o dado não estiver lá.

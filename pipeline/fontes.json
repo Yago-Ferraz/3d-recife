@@ -9,7 +9,6 @@
     "Campo 'fase': o ingestor baixa só até a fase pedida. Não faz sentido baixar",
     "256 MB de endereço e pavimentos na Fase 1, quando eles só serão usados na 3."
   ],
-
   "portais": {
     "recife": {
       "nome": "Portal de Dados Abertos da Cidade do Recife",
@@ -20,7 +19,6 @@
       "_nota_ssl": "O certificado de alguns domínios da PCR não valida em cliente padrão. Verificação desligada apenas para este portal."
     }
   },
-
   "recursos": [
     {
       "apelido": "edificacoes3d",
@@ -91,18 +89,40 @@
       "descricao": "Rios, riachos e lagoas — opcional, para desenhar a água em 3D ou para análise de alagamento"
     }
   ],
-
   "manuais": [
     {
       "apelido": "pe3d_mdt",
-      "nome": "PE3D — Modelo Digital de Terreno (chão nu)",
-      "url": "https://pe3d.pe.gov.br/mapa.php",
+      "nome": "PE3D — Modelo Digital de Terreno (MDT)",
+      "url": "https://pe3d.pe.gov.br",
       "fase": 5,
       "automatizavel": false,
-      "motivo": "O portal do PE3D exige interação/cadastro — não há API pública de download. Existe um plugin de QGIS que automatiza: https://plugins.qgis.org/plugins/pe3d_downloader/",
-      "destino": "dados/brutos/pe3d/",
-      "descricao": "Necessário para gerar o terreno próprio do Cesium. Baixar apenas o MDT recortado no município do Recife.",
-      "nota": "As cotas são ortométricas (referidas ao geoide). Converter para elipsoidal usando o MAPGEO do IBGE antes de usar no Cesium."
+      "motivo": "O portal exige cadastro e login; não há API pública de download.",
+      "destino": "dados/brutos/pe3d/mdt/",
+      "formato": "ZIP contendo .tif/.tiff",
+      "descricao": "Chão nu do Recife. Usado para (a) servir terreno próprio no Cesium e (b) amostrar a cota real sob cada footprint, desfazendo a base plana.",
+      "passos": [
+        "Criar conta em https://pe3d.pe.gov.br (gratuito)",
+        "Escolher o produto 'Modelo Digital de Terreno (RASTER)'",
+        "Selecionar o município de RECIFE (download por município, não por quadrícula)",
+        "Baixar e extrair os .tif para dados/brutos/pe3d/mdt/",
+        "Rodar: make terreno"
+      ],
+      "alternativa": "Plugin de QGIS que automatiza após o login: https://plugins.qgis.org/plugins/pe3d_downloader/ (código em https://github.com/weraclitof/qgis-pe3d-downloader)",
+      "nota": "Cotas ORTOMÉTRICAS (referidas ao geoide). O Cesium espera elipsoidais — a correção pelo MAPGEO do IBGE é obrigatória, senão a cidade inteira desloca na vertical de forma uniforme (o que parece certo e não é)."
+    },
+    {
+      "apelido": "pe3d_mds",
+      "nome": "PE3D — Modelo Digital de Superfície (MDS)",
+      "url": "https://pe3d.pe.gov.br",
+      "fase": 6,
+      "automatizavel": false,
+      "motivo": "Mesmo portal, mesmo login.",
+      "destino": "dados/brutos/pe3d/mds/",
+      "formato": "ZIP contendo .tif/.tiff",
+      "descricao": "Topo de tudo. OPCIONAL — permite descobrir se o telhado é laje plana ou inclinado, resolvendo a aproximação de topo plano. Não é necessário para a altura (a Prefeitura já entregou pronta).",
+      "passos": [
+        "Mesmo fluxo do MDT, escolhendo 'Modelo Digital de Superfície'"
+      ]
     }
   ]
 }
