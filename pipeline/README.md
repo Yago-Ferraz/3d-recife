@@ -93,91 +93,55 @@ dentro da geometria.
 - **Endereço e pavimentos vazios.** Dependem das camadas Edificações-Lotes e
   Edificações-Pavimentos, que entram na Fase 3.
 
-## Terreno do PE3D (fase 5)
+## Terreno do PE3D (fase 5) — opcional
+
+O terreno é **opcional**: sem ele os prédios aparecem sobre o elipsoide liso, sem
+relevo. Com ele, os morros de Casa Amarela e Dois Irmãos aparecem — e as bases dos
+prédios passam a poder ser corrigidas.
+
+O download **não é automatizável**: o portal exige cadastro e protege o login com
+CAPTCHA. `make terreno` detecta a ausência do arquivo e imprime as instruções, sem
+quebrar o resto do pipeline.
 
 ```
-1. Cadastro gratuito em https://www.pe3d.pe.gov.br/mapa.php
-2. No SEU terminal (não dentro do container):
-     export PE3D_USUARIO='seu@email'      # PowerShell: $env:PE3D_USUARIO='...'
-     export PE3D_SENHA='sua-senha'
-3. make terreno    # baixa, junta as folhas, corrige o referencial, gera overviews
-4. make cotas      # amostra o MDT sob cada footprint
+1. https://www.pe3d.pe.gov.br/mapa.php  — cadastrar-se (gratuito)
+2. Tipo do Arquivo:  "Modelo Digital de Terreno (RASTER)"
+3. Camadas:  trocar "Quadrículas" (padrão) para "Municípios"
+4. Município:  RECIFE     (verde escuro no mapa = tudo disponível)
+5. Extrair os .tif em  dados/brutos/pe3d/mdt/
+6. make terreno && make cotas
 ```
 
-`make terreno` já depende de `make pe3d`, então o download acontece sozinho.
+**O Recife está na escala 1:1.000**, a de maior precisão do programa (o resto do
+estado tem 1:5.000).
 
-### O captcha
-
-O login do portal é protegido por CAPTCHA — **de propósito**. Resolver isso por script
-seria contornar um controle de acesso, então o downloader faz o contrário: salva a
-imagem em `dados/brutos/pe3d/captcha.png`, você abre e digita o código uma vez.
-
-O cookie de sessão fica em `dados/brutos/pe3d/.sessao` (fora do git) e é reaproveitado
-nas execuções seguintes — o captcha só volta a aparecer quando a sessão expira.
-
-Por isso `make pe3d` roda na **sua máquina**, não no container: precisa de terminal
-interativo. Os passos seguintes rodam no container, que é onde o GDAL vive.
-
-O script traduz os códigos internos do formulário do portal:
-
-```
-mdt        Modelo Digital de Terreno (RASTER)     <- é o que o projeto usa
-mdt_xyz    Modelo Digital de Terreno (XYZ)
-mds        Modelo Digital de Elevação (RASTER)
-mds_xyzi   Modelo Digital de Elevação (XYZI)
-orto       Ortoimagem
-hipso      Intensidade-Hipsometria
-```
-
-**O Recife está na escala 1:1.000** — a de maior precisão do programa, junto com os
-demais municípios da Região Metropolitana. O resto do estado tem 1:5.000.
-
-Produtos oferecidos pelo portal:
-
-```
-Modelo Digital de Terreno (RASTER)    <- é o que queremos (chão nu)
-Modelo Digital de Terreno (XYZ)
-Modelo Digital de Elevação (RASTER)      o portal chama de "elevação" o que a
-Modelo Digital de Elevação (XYZI)        literatura chama de MDS: o topo de tudo
-Ortoimagem
-Intensidade-Hipsometria
-```
-
-> Atenção ao vocabulário: no PE3D, "Modelo Digital de **Elevação**" é o topo de tudo
-> (telhados e copas) — o que a literatura chama de MDS. Não confundir com "Modelo
-> Digital de **Terreno**", que é o chão nu. É a terceira vez neste projeto que a
-> nomenclatura de uma fonte diverge da convenção; ver `dados/AUDITORIA.md`.
-
-Alternativa com login automatizado: [plugin de QGIS](https://plugins.qgis.org/plugins/pe3d_downloader/).
+> ⚠ **Armadilha de nomenclatura.** No PE3D, "Modelo Digital de **Elevação**" é o topo
+> de tudo — telhados e copas, o que a literatura chama de MDS. O chão nu é "Modelo
+> Digital de **Terreno**". Marcar o errado traz o dado errado sem nenhum aviso.
+> É a terceira divergência de vocabulário do projeto; ver `dados/AUDITORIA.md`.
 
 ### Para que serve
 
-**a) Relevo.** Sem terreno o Cesium desenha o elipsoide liso e o Recife fica achatado —
-sem Casa Amarela, sem Dois Irmãos, sem o Morro da Conceição.
+**a) Relevo.** Sem terreno o Cesium desenha o elipsoide liso e o Recife fica achatado.
 
 **b) Desfazer a terraplanagem.** A base municipal traz UMA cota por edificação. Em
 encosta isso deixa o prédio enterrado de um lado e flutuando do outro, em ~24% das
 edificações. `make cotas` amostra o raster nos vértices do contorno e ajusta um plano
-inclinado.
+inclinado por mínimos quadrados — prédio tem fundação, não acompanha cada ondulação
+do chão.
 
-> **⚠️ Sistema de coordenadas e referencial**
+> **⚠ Sistema de coordenadas e referencial**
 > O PE3D entrega em **UTM SIRGAS 2000, fuso 25S (EPSG:31985)** — em metros, não em
 > graus. O script de amostragem reprojeta os footprints para o CRS do raster antes de
 > ler; sem isso ele leria o lugar errado sem dar erro nenhum, só valores absurdos.
 >
-> As cotas são **ortométricas** (referidas ao geoide); o Cesium espera
-> **elipsoidais**. O script tenta a conversão via grade geoidal do PROJ e **avisa** se
-> ela não estiver disponível. Sem a correção a cidade inteira desloca na vertical de
-> forma uniforme — e uniforme é traiçoeiro, porque *parece* certo.
+> As cotas são **ortométricas** (referidas ao geoide); o Cesium espera **elipsoidais**.
+> O script tenta a conversão pela grade geoidal do PROJ e **avisa** se ela não estiver
+> disponível. Sem a correção a cidade inteira desloca na vertical de forma uniforme —
+> e uniforme é traiçoeiro, porque *parece* certo.
 > Para instalar as grades: `projsync --area-of-use Brazil` dentro do container.
-
-### Por que plano ajustado, e não a cota de cada pixel
-
-Prédio real tem fundação — não acompanha cada ondulação do chão. Recortar o raster
-fielmente produziria um prédio derretido sobre o morro. O ajuste por mínimos quadrados
-nos vértices dá a inclinação da fundação.
 
 ### Estado na interface
 
 `GET /api/terreno/` informa se o terreno existe. O painel mostra a opção
-"Terreno do PE3D" desabilitada com a explicação enquanto o dado não estiver lá.
+"Terreno do PE3D" desabilitada, com a explicação, enquanto o dado não estiver lá.

@@ -85,13 +85,7 @@ transformar:      ## staging -> tabela do Django (+ endereco e pavimentos)
 	docker compose exec -e PGPASSWORD=recife web psql -h db -U recife -d recife -f /pipeline/06_enriquecer.sql
 	docker compose exec -e PGPASSWORD=recife web psql -h db -U recife -d recife -f /pipeline/07_pavimentos.sql
 
-pe3d:             ## Baixa o MDT do PE3D (pede o captcha na primeira vez)
-	python pipeline/pe3d.py --produto mdt --municipio RECIFE
-
-pe3d-mds:         ## Baixa tambem o MDS (opcional, para o telhado real)
-	python pipeline/pe3d.py --produto mds --municipio RECIFE
-
-terreno: pe3d     ## Baixa e processa o MDT do PE3D
+terreno:          ## Processa o MDT do PE3D (baixe antes; o alvo explica como)
 	docker compose exec web bash /pipeline/08_terreno.sh
 
 cotas:            ## Amostra o MDT sob cada footprint e desfaz a base plana
@@ -100,4 +94,4 @@ cotas:            ## Amostra o MDT sob cada footprint e desfaz a base plana
 pipeline: dados importar transformar   ## Roda o pipeline inteiro
 	@echo "Pipeline concluido."
 
-.PHONY: dados importar transformar pe3d pe3d-mds terreno cotas pipeline
+.PHONY: dados importar transformar terreno cotas pipeline

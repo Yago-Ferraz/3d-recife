@@ -1,0 +1,11 @@
+# Scripts shell rodam DENTRO dos containers Linux. Com CRLF do Windows o bash
+# lê o \r como parte do comando e falha com erros enganosos
+# ("set: pipefail: invalid option name"). Força LF sempre.
+*.sh   text eol=lf
+*.sql  text eol=lf
+*.py   text eol=lf
+
+# Arquivos de configuração lidos por ferramentas Linux
+Makefile        text eol=lf
+docker-compose*.yml text eol=lf
+nginx/*.conf    text eol=lf

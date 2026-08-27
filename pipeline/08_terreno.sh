@@ -15,20 +15,36 @@ mkdir -p "$SAIDA"
 
 if ! ls "$ENTRADA"/*.tif "$ENTRADA"/*.tiff >/dev/null 2>&1; then
   cat <<AVISO
-==> Nenhum .tif encontrado em ${ENTRADA}
 
-    O download é feito por 'make pe3d', que roda na SUA máquina (precisa de
-    terminal interativo para o captcha do portal):
+  ┌────────────────────────────────────────────────────────────────────────┐
+  │  MDT do PE3D não encontrado — o terreno fica desligado                 │
+  └────────────────────────────────────────────────────────────────────────┘
 
-      1. Cadastro gratuito em https://www.pe3d.pe.gov.br/mapa.php
-      2. No seu terminal:
-           export PE3D_USUARIO='seu@email'
-           export PE3D_SENHA='sua-senha'
-           make pe3d
-      3. Rodar de novo: make terreno
+  O projeto continua funcionando sem ele: os prédios aparecem sobre o
+  elipsoide liso, sem relevo. O terreno é opcional.
+
+  Para ligar, baixe o MDT (gratuito, mas o portal exige cadastro e captcha,
+  então não dá para automatizar):
+
+      https://www.pe3d.pe.gov.br/mapa.php
+
+      1. Cadastrar-se  (nenhum produto é cobrado)
+      2. Tipo do Arquivo:  Modelo Digital de Terreno (RASTER)
+         ⚠  NÃO marque "Elevação" — no PE3D isso é o topo de tudo
+            (telhados e árvores), não o chão nu
+      3. Camadas:  trocar "Quadrículas" (o padrão) para "Municípios"
+      4. Município:  RECIFE     (verde escuro no mapa = tudo disponível)
+      5. Extrair os .tif em:
+
+             ${ENTRADA}
+
+      6. Rodar de novo:  make terreno && make cotas
+
+  O Recife está na escala 1:1.000, a de maior precisão do programa.
 
 AVISO
-  exit 1
+  # Sai com 0: o terreno é opcional. Faltar o MDT não é erro, é estado.
+  exit 0
 fi
 
 echo "==> Folhas encontradas: $(ls "$ENTRADA"/*.tif "$ENTRADA"/*.tiff 2>/dev/null | wc -l)"
