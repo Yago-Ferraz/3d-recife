@@ -18,10 +18,13 @@ export function useCesiumViewer(container: RefObject<HTMLDivElement | null>) {
     if (!container.current || viewerRef.current) return;
 
     const viewer = new Cesium.Viewer(container.current, {
-      // baseLayer: false impede o Cesium de criar a camada padrão do ion (que
-      // exigiria conta e token). Quem põe a imagem de fundo é o useCamadaBase —
-      // deixar as duas coisas fazerem isso duplicaria a camada.
-      baseLayer: false,
+      // Passar baseLayer explicitamente é o que impede o Cesium de criar a
+      // camada padrão do ion (que exigiria conta e token).
+      baseLayer: new Cesium.ImageryLayer(
+        new Cesium.OpenStreetMapImageryProvider({
+          url: "https://tile.openstreetmap.org/",
+        }),
+      ),
       baseLayerPicker: false,
       geocoder: false,
       homeButton: false,

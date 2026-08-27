@@ -15,8 +15,6 @@ class EdificacaoSerializer(serializers.ModelSerializer):
             "cedifnum",
             "altura_m",
             "cota_terreno",
-            "cota_terreno_pcr",
-            "declividade_pct",
             "cota_topo",
             "area_m2",
             "bairro",

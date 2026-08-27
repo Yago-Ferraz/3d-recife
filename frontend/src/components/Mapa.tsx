@@ -3,7 +3,6 @@ import { useCamadaBase } from "../cesium/useCamadaBase";
 import { useCesiumViewer } from "../cesium/useCesiumViewer";
 import { useEdificacoes, type Estatisticas, type Modo } from "../cesium/useEdificacoes";
 import { useSelecao } from "../cesium/useSelecao";
-import { useTerreno } from "../cesium/useTerreno";
 
 interface Props {
   mostrarEdificacoes: boolean;
@@ -13,8 +12,6 @@ interface Props {
   onCarregando: (b: boolean) => void;
   onSelecionar: (id: number | null) => void;
   camadaBase: string;
-  terrenoUrl: string | null;
-  terrenoAtivo: boolean;
 }
 
 export function Mapa(props: Props) {
@@ -33,7 +30,6 @@ export function Mapa(props: Props) {
   );
 
   useCamadaBase(viewerRef, pronto, props.camadaBase);
-  useTerreno(viewerRef, pronto, props.terrenoUrl, props.terrenoAtivo);
   useEdificacoes(viewerRef, pronto, opcoes);
   useSelecao(viewerRef, pronto, props.onSelecionar);
 

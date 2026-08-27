@@ -1,8 +1,6 @@
 import { useCallback, useState } from "react";
 import { CAMADA_PADRAO } from "./cesium/camadasBase";
 import type { Estatisticas, Modo } from "./cesium/useEdificacoes";
-import { useEstadoTerreno } from "./cesium/useTerreno";
-import { AvisoTerreno } from "./components/AvisoTerreno";
 import { Detalhes } from "./components/Detalhes";
 import { Mapa } from "./components/Mapa";
 import { Painel } from "./components/Painel";
@@ -15,9 +13,6 @@ export default function App() {
   const [selecionado, setSelecionado] = useState<number | null>(null);
   const [camadaBase, setCamadaBase] = useState(CAMADA_PADRAO.id);
   const [modo, setModo] = useState<Modo>("caixas");
-  const [terrenoAtivo, setTerrenoAtivo] = useState(true);
-  const { estado: terreno, verificando, consultar, dispensar, mostrarAviso } =
-    useEstadoTerreno();
 
   const onEstatisticas = useCallback((s: Estatisticas | null) => setStats(s), []);
   const onCarregando = useCallback((b: boolean) => setCarregando(b), []);
@@ -33,8 +28,6 @@ export default function App() {
         onCarregando={onCarregando}
         onSelecionar={onSelecionar}
         camadaBase={camadaBase}
-        terrenoUrl={terreno?.url ?? null}
-        terrenoAtivo={terrenoAtivo}
       />
       <Painel
         mostrar={mostrar}
@@ -47,20 +40,9 @@ export default function App() {
         onCamadaBase={setCamadaBase}
         modo={modo}
         onModo={setModo}
-        terreno={terreno}
-        terrenoAtivo={terrenoAtivo}
-        onTerreno={setTerrenoAtivo}
       />
       {selecionado !== null && (
         <Detalhes key={selecionado} id={selecionado} onFechar={() => setSelecionado(null)} />
-      )}
-      {mostrarAviso && terreno && (
-        <AvisoTerreno
-          terreno={terreno}
-          verificando={verificando}
-          onVerificar={consultar}
-          onDispensar={dispensar}
-        />
       )}
     </>
   );
