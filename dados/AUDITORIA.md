@@ -255,3 +255,60 @@ serve para levantar hipótese, e verificação na base inteira serve para conclu
 
 `ELEVATION <> 0` em 231.379 feições (44%). Não investigado ainda — pode ser cota
 alternativa ou resíduo de processamento. Não é usado pelo pipeline.
+
+---
+
+# Varredura do portal e fontes alternativas (2026-08-27)
+
+Motivada pela pergunta: existe base do Recife **sem** a aproximação de base plana?
+
+## Portal de Dados Abertos do Recife: 222 datasets
+
+Nenhum outro traz geometria 3D ou LiDAR. `area-urbana` é a única com altura.
+
+## PE3D — a base sem aproximação
+
+[Portal PE3D](https://pe3d.pe.gov.br) · [APAC](https://www.apac.pe.gov.br/pe3d) ·
+[SRHS](https://www.srhs.pe.gov.br/programas-acoes/pe3d)
+
+Publica **ortofotos e perfilamento a laser**: escala 1:5.000 em todo o estado e
+**1:1.000 em 17 municípios** (verificar se o Recife está entre eles — provável, por
+ser a capital). Download por quadrícula ou por município, com escolha de formato.
+Exige cadastro gratuito.
+
+Com o dado bruto dá para eliminar as duas aproximações da base municipal:
+
+| Aproximação | Como o PE3D resolve |
+|---|---|
+| Base plana numa cota única | Cota do terreno **por vértice**, amostrada no MDT |
+| Topo plano numa cota única | Telhado real pelo MDS — laje vs. duas águas |
+
+Executado por consórcio (Esteio, Engefoto, Aeroimagem, Fiducial, Lactec), levantamento
+iniciado em 2014, ~R$ 21,5 milhões, financiamento do Banco Mundial.
+
+## IPTU — resolve a pendência do "uso"
+
+Dataset `imposto-predial-e-territorial-urbano-iptu`: CSVs anuais de 2014 a 2026
+(~128 MB o de 2026). Campos relevantes por imóvel:
+
+```
+tipo de uso do imóvel               ← o campo que faltava
+ano da construção corrigido         ← idade da construção
+quantidade de pavimentos            ← contagem INDEPENDENTE da camada de pavimentos
+tipo de padrão da construção
+Tipo de Construção / Estrutura / Empreendimento
+AREA CONSTRUIDA / AREA TERRENO
+valor total do imóvel estimado
+logradouro, numero, complemento, bairro, CEP, Código Logradouro
+```
+
+**⚠️ A chave cadastral foi deliberadamente removida.** O "Número do contribuinte" vem
+criptografado e não há inscrição imobiliária — anonimização por privacidade. Não dá
+para juntar por `DSQFL`.
+
+Caminho possível: pareamento **por endereço**. O IPTU tem logradouro/número/bairro/CEP;
+temos endereço completo em 206.896 edificações. Pareamento textual é imperfeito, mas
+`Código Logradouro` + número pode dar uma taxa de acerto razoável — a checar.
+
+Ganho potencial se funcionar: colorir a cidade por **uso** e por **idade**, e uma
+terceira medição independente de pavimentos para cruzar com as duas que já temos.
