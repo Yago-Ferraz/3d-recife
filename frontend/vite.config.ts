@@ -18,6 +18,12 @@ export default defineConfig({
         target: process.env.API_PROXY ?? "http://web:8000",
         changeOrigin: true,
       },
+      // Os 3D Tiles são arquivos estáticos servidos pelo nginx. Sem este proxy
+      // o Vite devolve o index.html e o Cesium falha em silêncio.
+      "/tiles": {
+        target: process.env.ESTATICOS_PROXY ?? "http://nginx:80",
+        changeOrigin: true,
+      },
     },
   },
 });

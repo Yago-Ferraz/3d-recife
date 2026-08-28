@@ -1,5 +1,6 @@
 import { CAMADAS_BASE } from "../cesium/camadasBase";
 import type { Estatisticas, Modo } from "../cesium/useEdificacoes";
+import type { EstatisticasTiles, Fonte } from "../cesium/useTiles3D";
 
 const LIMITES = [1000, 4000, 10000, 25000];
 
@@ -21,6 +22,9 @@ interface Props {
   onCamadaBase: (id: string) => void;
   modo: Modo;
   onModo: (m: Modo) => void;
+  fonte: Fonte;
+  onFonte: (f: Fonte) => void;
+  statsTiles: EstatisticasTiles | null;
   desenhando: boolean;
   vertices: number;
   temArea: boolean;
@@ -40,6 +44,9 @@ export function Painel({
   onCamadaBase,
   modo,
   onModo,
+  fonte,
+  onFonte,
+  statsTiles,
   desenhando,
   vertices,
   temArea,
@@ -97,10 +104,20 @@ export function Painel({
         <div className="grupo">
           <span className="rotulo">Fonte</span>
           <div className="opcoes">
-            <button className="opcao ativa" type="button">
+            <button
+              type="button"
+              className={`opcao ${fonte === "postgis" ? "ativa" : ""}`}
+              onClick={() => onFonte("postgis")}
+              title="Consulta o banco a cada movimento da câmera"
+            >
               PostGIS ao vivo
             </button>
-            <button className="opcao" type="button" disabled title="Disponível quando os tiles forem gerados">
+            <button
+              type="button"
+              className={`opcao ${fonte === "tiles3d" ? "ativa" : ""}`}
+              onClick={() => onFonte("tiles3d")}
+              title="Malha pré-calculada, servida como arquivo estático"
+            >
               3D Tiles
             </button>
           </div>
@@ -153,7 +170,32 @@ export function Painel({
 
       <section className="medidor">
         <span className="rotulo">Desempenho {carregando && <em>buscando…</em>}</span>
-        {stats?.foraDeAlcance ? (
+        {fonte === "tiles3d" ? (
+          statsTiles ? (
+            <table>
+              <tbody>
+                <tr>
+                  <th>Tiles baixados</th>
+                  <td>{statsTiles.tilesCarregados.toLocaleString("pt-BR")}</td>
+                </tr>
+                <tr>
+                  <th>Na memória</th>
+                  <td>{(statsTiles.bytes / 1024 / 1024).toFixed(1)} MB</td>
+                </tr>
+                <tr>
+                  <th>Até estabilizar</th>
+                  <td>{statsTiles.msCarga} ms</td>
+                </tr>
+                <tr>
+                  <th>Consultas ao banco</th>
+                  <td>0</td>
+                </tr>
+              </tbody>
+            </table>
+          ) : (
+            <p className="aviso pequeno">Carregando os tiles…</p>
+          )
+        ) : stats?.foraDeAlcance ? (
           <p className="aviso">Aproxime a câmera para carregar as edificações.</p>
         ) : stats ? (
           <table>

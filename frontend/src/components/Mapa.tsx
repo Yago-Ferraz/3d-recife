@@ -4,6 +4,7 @@ import { useCesiumViewer } from "../cesium/useCesiumViewer";
 import { useDesenho, type Poligono } from "../cesium/useDesenho";
 import { useEdificacoes, type Estatisticas, type Modo } from "../cesium/useEdificacoes";
 import { useSelecao } from "../cesium/useSelecao";
+import { useTiles3D, type EstatisticasTiles, type Fonte } from "../cesium/useTiles3D";
 
 interface Props {
   mostrarEdificacoes: boolean;
@@ -13,6 +14,8 @@ interface Props {
   onCarregando: (b: boolean) => void;
   onSelecionar: (id: number | null) => void;
   camadaBase: string;
+  fonte: Fonte;
+  onEstatisticasTiles: (s: EstatisticasTiles | null) => void;
   desenhando: boolean;
   limparDesenho: number;
   onFecharArea: (p: Poligono) => void;
@@ -25,18 +28,32 @@ export function Mapa(props: Props) {
 
   const opcoes = useMemo(
     () => ({
-      ativo: props.mostrarEdificacoes,
+      // Só uma fonte por vez: as duas juntas desenhariam a cidade duplicada.
+      ativo: props.mostrarEdificacoes && props.fonte === "postgis",
       modo: props.modo,
       limite: props.limite,
       onEstatisticas: props.onEstatisticas,
       onCarregando: props.onCarregando,
     }),
-    [props.mostrarEdificacoes, props.modo, props.limite, props.onEstatisticas, props.onCarregando],
+    [
+      props.mostrarEdificacoes,
+      props.fonte,
+      props.modo,
+      props.limite,
+      props.onEstatisticas,
+      props.onCarregando,
+    ],
   );
 
   useCamadaBase(viewerRef, pronto, props.camadaBase);
   useEdificacoes(viewerRef, pronto, opcoes);
   useSelecao(viewerRef, pronto, props.onSelecionar);
+  useTiles3D(
+    viewerRef,
+    pronto,
+    props.mostrarEdificacoes && props.fonte === "tiles3d",
+    props.onEstatisticasTiles,
+  );
 
   const { vertices, limpar } = useDesenho(viewerRef, pronto, props.desenhando, props.onFecharArea);
 

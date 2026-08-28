@@ -3,6 +3,7 @@ import { analisarArea, type ResumoRecorte } from "./api/edificacoes";
 import { CAMADA_PADRAO } from "./cesium/camadasBase";
 import type { Poligono } from "./cesium/useDesenho";
 import type { Estatisticas, Modo } from "./cesium/useEdificacoes";
+import type { EstatisticasTiles, Fonte } from "./cesium/useTiles3D";
 import { Detalhes } from "./components/Detalhes";
 import { Mapa } from "./components/Mapa";
 import { Painel } from "./components/Painel";
@@ -17,6 +18,8 @@ export default function App() {
   const [selecionado, setSelecionado] = useState<number | null>(null);
   const [camadaBase, setCamadaBase] = useState(CAMADA_PADRAO.id);
   const [modo, setModo] = useState<Modo>("caixas");
+  const [fonte, setFonte] = useState<Fonte>("postgis");
+  const [statsTiles, setStatsTiles] = useState<EstatisticasTiles | null>(null);
 
   const [desenhando, setDesenhando] = useState(false);
   const [area, setArea] = useState<Poligono>([]);
@@ -28,6 +31,7 @@ export default function App() {
   const onEstatisticas = useCallback((s: Estatisticas | null) => setStats(s), []);
   const onCarregando = useCallback((b: boolean) => setCarregando(b), []);
   const onSelecionar = useCallback((id: number | null) => setSelecionado(id), []);
+  const onEstatisticasTiles = useCallback((s: EstatisticasTiles | null) => setStatsTiles(s), []);
   const onVertices = useCallback((v: Poligono) => setArea(v), []);
 
   // Duplo clique encerra o desenho, mas não consulta: a busca só sai quando
@@ -73,6 +77,8 @@ export default function App() {
         onCarregando={onCarregando}
         onSelecionar={onSelecionar}
         camadaBase={camadaBase}
+        fonte={fonte}
+        onEstatisticasTiles={onEstatisticasTiles}
         desenhando={desenhando}
         limparDesenho={limpezas}
         onFecharArea={onFecharArea}
@@ -89,6 +95,9 @@ export default function App() {
         onCamadaBase={setCamadaBase}
         modo={modo}
         onModo={setModo}
+        fonte={fonte}
+        onFonte={setFonte}
+        statsTiles={statsTiles}
         desenhando={desenhando}
         vertices={area.length}
         temArea={area.length > 0}

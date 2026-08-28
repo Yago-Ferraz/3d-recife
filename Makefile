@@ -98,6 +98,12 @@ iptu:             ## Baixa e importa o cadastro do IPTU (uso, ano, valores)
 	docker compose exec web bash /pipeline/12_importar_iptu.sh
 	docker compose exec -e PGPASSWORD=recife web psql -h db -U recife -d recife -f /pipeline/13_iptu_view.sql
 
+extrudir:         ## Footprint 2D -> solido 3D no PostGIS (insumo dos tiles)
+	docker compose exec -e PGPASSWORD=recife web psql -h db -U recife -d recife -f /pipeline/15_extrudir.sql
+
+tiles: extrudir   ## Gera os 3D Tiles das edificacoes
+	docker compose --profile ferramentas run --rm pg2b3dm bash /pipeline/16_tiles_3d.sh
+
 tiles-terreno:    ## Gera os ladrilhos de relevo para o Cesium
 	docker compose --profile ferramentas run --rm ctb bash /pipeline/11_tiles_terreno.sh
 
@@ -107,4 +113,4 @@ relevo: terreno cotas tiles-terreno   ## MDT -> cotas corrigidas -> relevo na te
 pipeline: dados importar transformar   ## Roda o pipeline inteiro
 	@echo "Pipeline concluido. Para o relevo (opcional): make relevo"
 
-.PHONY: dados importar transformar terreno cotas tiles-terreno relevo iptu pipeline
+.PHONY: dados importar transformar terreno cotas extrudir tiles tiles-terreno relevo iptu pipeline

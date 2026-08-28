@@ -125,5 +125,25 @@ services:
     # o script do pipeline em vez da ferramenta direto.
     entrypoint: [""]
 
+  # Gera os 3D Tiles das edificações a partir da coluna geom_3d do PostGIS.
+  # Roda sob demanda via `make tiles`; não sobe com o resto.
+  pg2b3dm:
+    image: geodan/pg2b3dm
+    container_name: recife3d-pg2b3dm
+    profiles: ["ferramentas"]
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_DB: recife
+      POSTGRES_USER: recife
+      POSTGRES_PASSWORD: recife
+    volumes:
+      - ./tiles:/tiles
+      - ./pipeline:/pipeline
+    # A imagem tem o pg2b3dm como entrypoint; anulado para chamar o script.
+    entrypoint: [""]
+    depends_on:
+      db:
+        condition: service_healthy
+
 volumes:
   pgdata:
