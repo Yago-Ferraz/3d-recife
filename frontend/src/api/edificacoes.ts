@@ -87,5 +87,9 @@ export async function analisarArea(coordenadas: [number, number][], signal?: Abo
     body: JSON.stringify({ geometry: { type: "Polygon", coordinates: [anel] } }),
     signal,
   });
-  return (await r.json()) as ResumoRecorte;
+  // O fetch não lança em 4xx/5xx. Sem isto, a mensagem de erro do servidor
+  // chega como objeto e o painel a ignora — o usuário vê "nada aconteceu".
+  const dados = (await r.json()) as ResumoRecorte;
+  if (!r.ok && !dados.erro) dados.erro = `falha ${r.status}`;
+  return dados;
 }

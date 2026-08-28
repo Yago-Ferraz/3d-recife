@@ -58,7 +58,10 @@ SELECT jsonb_build_object(
 )::text;
 """
 
-LIMITE_KM2 = 25.0
+# O município do Recife tem ~220 km². Medido: 110 km² com 349 mil edificações
+# e 241 mil imóveis levam 1,45 s. O limite existe só para barar seleção
+# acidental do estado inteiro, não para restringir uso legítimo.
+LIMITE_KM2 = 600.0
 
 
 @extend_schema(
