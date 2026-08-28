@@ -30,7 +30,11 @@ export function Recorte({ resumo, carregando, onFechar }: Props) {
     );
   }
 
-  const { edificacoes: e, iptu: i } = resumo;
+  // A resposta pode vir sem os blocos se a consulta falhar no meio; sem estes
+  // padrões, desestruturar um null derruba a árvore inteira do React e a tela
+  // fica em branco.
+  const e = resumo.edificacoes ?? ({ total: 0 } as ResumoRecorte["edificacoes"]);
+  const i = resumo.iptu ?? ({ total: 0 } as ResumoRecorte["iptu"]);
   const decadas = i.por_decada ?? [];
   const maiorDecada = Math.max(1, ...decadas.map((d) => d.n));
 

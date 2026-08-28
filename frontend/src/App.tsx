@@ -6,6 +6,7 @@ import type { Estatisticas, Modo } from "./cesium/useEdificacoes";
 import { Detalhes } from "./components/Detalhes";
 import { Mapa } from "./components/Mapa";
 import { Painel } from "./components/Painel";
+import { LimiteErro } from "./components/LimiteErro";
 import { Recorte } from "./components/Recorte";
 
 export default function App() {
@@ -54,8 +55,9 @@ export default function App() {
     setAnalisando(true);
     try {
       setResumo(await analisarArea(area));
-    } catch {
-      setResumo(null);
+    } catch (err) {
+      console.error("falha ao analisar area:", err);
+      setResumo({ erro: String(err) } as ResumoRecorte);
     } finally {
       setAnalisando(false);
     }
@@ -98,7 +100,9 @@ export default function App() {
         <Detalhes key={selecionado} id={selecionado} onFechar={() => setSelecionado(null)} />
       )}
       {(analisando || resumo) && (
-        <Recorte resumo={resumo} carregando={analisando} onFechar={() => setResumo(null)} />
+        <LimiteErro>
+          <Recorte resumo={resumo} carregando={analisando} onFechar={() => setResumo(null)} />
+        </LimiteErro>
       )}
     </>
   );

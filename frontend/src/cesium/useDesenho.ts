@@ -66,13 +66,16 @@ export function useDesenho(
           polygon: {
             // CallbackProperty: o Cesium relê a cada quadro, então o polígono
             // acompanha os cliques sem recriar a entidade.
-            hierarchy: new Cesium.CallbackProperty(
-              () =>
-                new Cesium.PolygonHierarchy(
-                  Cesium.Cartesian3.fromDegreesArray(pontos.current.flat()),
-                ),
-              false,
-            ),
+            // O callback roda a CADA QUADRO. Com menos de 3 pontos não há
+            // polígono possível, e deixar o Cesium tentar mesmo assim lança
+            // exceção dentro do loop de renderização — que derruba a cena.
+            hierarchy: new Cesium.CallbackProperty(() => {
+              const ps = pontos.current;
+              if (ps.length < 3) return new Cesium.PolygonHierarchy([]);
+              return new Cesium.PolygonHierarchy(
+                Cesium.Cartesian3.fromDegreesArray(ps.flat()),
+              );
+            }, false),
             material: Cesium.Color.fromCssColorString("#ff6b35").withAlpha(0.25),
             outline: false,
           },
