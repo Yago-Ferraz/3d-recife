@@ -14,6 +14,7 @@ interface Props {
   onSelecionar: (id: number | null) => void;
   camadaBase: string;
   desenhando: boolean;
+  limparDesenho: number;
   onFecharArea: (p: Poligono) => void;
   onVertices: (v: Poligono) => void;
 }
@@ -37,7 +38,13 @@ export function Mapa(props: Props) {
   useEdificacoes(viewerRef, pronto, opcoes);
   useSelecao(viewerRef, pronto, props.onSelecionar);
 
-  const { vertices } = useDesenho(viewerRef, pronto, props.desenhando, props.onFecharArea);
+  const { vertices, limpar } = useDesenho(viewerRef, pronto, props.desenhando, props.onFecharArea);
+
+  // O App pede a limpeza explicitamente (botão Cancelar / novo desenho).
+  const pedirLimpeza = props.limparDesenho;
+  useEffect(() => {
+    if (pedirLimpeza) limpar();
+  }, [pedirLimpeza, limpar]);
 
   // Repassa a contagem para o painel poder habilitar o botão de pesquisar.
   const avisar = props.onVertices;

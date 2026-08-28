@@ -21,6 +21,8 @@ export default function App() {
   const [area, setArea] = useState<Poligono>([]);
   const [resumo, setResumo] = useState<ResumoRecorte | null>(null);
   const [analisando, setAnalisando] = useState(false);
+  // Contador como comando: cada incremento manda o mapa apagar o desenho.
+  const [limpezas, setLimpezas] = useState(0);
 
   const onEstatisticas = useCallback((s: Estatisticas | null) => setStats(s), []);
   const onCarregando = useCallback((b: boolean) => setCarregando(b), []);
@@ -35,6 +37,7 @@ export default function App() {
     setResumo(null);
     setSelecionado(null);
     setArea([]);
+    setLimpezas((n) => n + 1);
     setDesenhando(true);
   }, []);
 
@@ -42,6 +45,7 @@ export default function App() {
     setDesenhando(false);
     setArea([]);
     setResumo(null);
+    setLimpezas((n) => n + 1);
   }, []);
 
   const pesquisar = useCallback(async () => {
@@ -68,6 +72,7 @@ export default function App() {
         onSelecionar={onSelecionar}
         camadaBase={camadaBase}
         desenhando={desenhando}
+        limparDesenho={limpezas}
         onFecharArea={onFecharArea}
         onVertices={onVertices}
       />

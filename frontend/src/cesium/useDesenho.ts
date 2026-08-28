@@ -39,9 +39,6 @@ export function useDesenho(
     const viewer = viewerRef.current;
     if (!pronto || !viewer || viewer.isDestroyed() || !desenhando) return;
 
-    // Começa limpo: o polígono anterior sai de cena quando um novo é iniciado.
-    limpar();
-
     const handler = new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas);
 
     function coordenada(posicao: Cesium.Cartesian2): [number, number] | null {
@@ -105,7 +102,7 @@ export function useDesenho(
     }, Cesium.ScreenSpaceEventType.LEFT_DOUBLE_CLICK);
 
     return () => handler.destroy();
-  }, [viewerRef, pronto, desenhando, limpar]);
+  }, [viewerRef, pronto, desenhando]);
 
   return { vertices, limpar };
 }
