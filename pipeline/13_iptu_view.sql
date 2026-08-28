@@ -25,7 +25,9 @@ SELECT
     "tipo de estrutura"                     AS estrutura,
     "tipo de empreendimento"                AS empreendimento,
     NULLIF("ano da construção corrigido", 0) AS ano_construcao,
-    NULLIF("quantidade de pavimentos", 0)   AS pavimentos,
+    -- "quantidade de pavimentos" NAO e contagem de andares: so contem 1 e -1,
+    -- é uma flag. Exposta com o nome real para não induzir a erro.
+    "quantidade de pavimentos"              AS flag_pavimento,
     "area construida"                       AS area_construida,
     "area terreno"                          AS area_terreno,
     "valor do m2 de construção"             AS valor_m2_construcao,
@@ -38,6 +40,5 @@ FROM staging_iptu;
 SELECT count(*)                                       AS registros,
        count(uso)                                     AS com_uso,
        count(ano_construcao)                          AS com_ano,
-       count(pavimentos)                              AS com_pavimentos,
        ROUND(AVG(valor_m2_construcao)::numeric, 2)    AS valor_m2_medio
 FROM iptu;
