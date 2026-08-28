@@ -86,6 +86,19 @@ if DEBUG:
 # acessa o runserver direto na porta 8000 a partir de outra origem.
 CORS_ALLOW_ALL_ORIGINS = DEBUG
 
+# O Django valida a origem de todo POST vindo de navegador. Em produção o nginx
+# entrega front e API na mesma origem e isso nunca aparece; em desenvolvimento o
+# Vite serve na 5173 e faz proxy para cá, então a origem que chega é a dele.
+# Sem esta lista o POST volta 403 com "Origin checking failed" — e só quando há
+# cookie de sessão, o que faz o erro parecer intermitente.
+CSRF_TRUSTED_ORIGINS = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "http://localhost:8081",
+    "http://localhost:8080",
+    "http://localhost:8000",
+]
+
 ROOT_URLCONF = "config.urls"
 
 TEMPLATES = [

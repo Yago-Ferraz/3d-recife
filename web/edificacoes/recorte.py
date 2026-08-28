@@ -3,7 +3,7 @@ import json
 from django.db import connection
 from django.http import JsonResponse
 from drf_spectacular.utils import extend_schema
-from rest_framework.decorators import api_view
+from rest_framework.decorators import api_view, authentication_classes
 
 # Duas agregações independentes sobre a mesma área: as edificações (LiDAR) e o
 # cadastro do IPTU. Elas não se cruzam registro a registro — a coordenada do
@@ -74,6 +74,11 @@ LIMITE_KM2 = 600.0
     responses={200: {"type": "object"}},
 )
 @api_view(["POST"])
+# Sem autenticação por sessão: com o cookie do admin presente, o DRF ativaria
+# a SessionAuthentication, que exige token CSRF em POST e devolvia 403 no
+# navegador. Pelo curl passava, porque não há cookie. O endpoint é leitura
+# pública de dado aberto — não precisa de sessão.
+@authentication_classes([])
 def recorte(request):
     geometria = request.data.get("geometry") if isinstance(request.data, dict) else None
     if not geometria or geometria.get("type") != "Polygon":
