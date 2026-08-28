@@ -1,4 +1,4 @@
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useCamadaBase } from "../cesium/useCamadaBase";
 import { useCesiumViewer } from "../cesium/useCesiumViewer";
 import { useDesenho, type Poligono } from "../cesium/useDesenho";
@@ -14,7 +14,8 @@ interface Props {
   onSelecionar: (id: number | null) => void;
   camadaBase: string;
   desenhando: boolean;
-  onDesenhoPronto: (p: Poligono) => void;
+  onFecharArea: (p: Poligono) => void;
+  onVertices: (v: Poligono) => void;
 }
 
 export function Mapa(props: Props) {
@@ -35,7 +36,12 @@ export function Mapa(props: Props) {
   useCamadaBase(viewerRef, pronto, props.camadaBase);
   useEdificacoes(viewerRef, pronto, opcoes);
   useSelecao(viewerRef, pronto, props.onSelecionar);
-  useDesenho(viewerRef, pronto, props.desenhando, props.onDesenhoPronto);
+
+  const { vertices } = useDesenho(viewerRef, pronto, props.desenhando, props.onFecharArea);
+
+  // Repassa a contagem para o painel poder habilitar o botão de pesquisar.
+  const avisar = props.onVertices;
+  useEffect(() => avisar(vertices), [vertices, avisar]);
 
   return <div ref={container} className="mapa" />;
 }

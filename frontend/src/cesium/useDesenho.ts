@@ -14,16 +14,16 @@ export function useDesenho(
   viewerRef: React.RefObject<Cesium.Viewer | null>,
   pronto: boolean,
   desenhando: boolean,
-  onConcluir: (p: Poligono) => void,
+  onFechar: (p: Poligono) => void,
 ) {
   const [vertices, setVertices] = useState<Poligono>([]);
 
   const pontos = useRef<Poligono>([]);
   const entidade = useRef<Cesium.Entity | null>(null);
-  const aviso = useRef(onConcluir);
+  const aviso = useRef(onFechar);
   useEffect(() => {
-    aviso.current = onConcluir;
-  }, [onConcluir]);
+    aviso.current = onFechar;
+  }, [onFechar]);
 
   const limpar = useCallback(() => {
     const viewer = viewerRef.current;
@@ -64,6 +64,8 @@ export function useDesenho(
 
       if (!entidade.current) {
         entidade.current = viewer.entities.add({
+          // Sem nome nem descrição: evita que o Cesium a trate como alvo
+          // selecionável e prenda a câmera nela.
           polygon: {
             // CallbackProperty: o Cesium relê a cada quadro, então o polígono
             // acompanha os cliques sem recriar a entidade.

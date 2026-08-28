@@ -399,3 +399,15 @@ body,
   line-height: 1.5;
   color: #8b949e;
 }
+
+.opcao.principal {
+  border-color: #2ea043;
+  background: #238636;
+  color: #fff;
+}
+
+.opcao.principal:disabled {
+  border-color: #30363d;
+  background: transparent;
+  color: #6e7681;
+}

@@ -42,11 +42,16 @@ export function useCesiumViewer(container: RefObject<HTMLDivElement | null>) {
       orientation: { heading: 0, pitch: Cesium.Math.toRadians(-35), roll: 0 },
     });
 
-    // Por padrão o duplo clique voa até o objeto. Como ele fecha o polígono na
-    // ferramenta de recorte, a câmera saltaria junto.
-    viewer.screenSpaceEventHandler.removeInputAction(
-      Cesium.ScreenSpaceEventType.LEFT_DOUBLE_CLICK,
-    );
+    // O duplo clique fecha o polígono na ferramenta de recorte; sem isto o
+    // Cesium também "voaria" até o objeto e a câmera saltaria junto.
+    // É o controlador de câmera que faz isso — mexer no screenSpaceEventHandler
+    // do viewer atinge a seleção de entidade, que é outra coisa.
+    // Por padrão o duplo clique faz o Cesium RASTREAR a entidade clicada,
+    // prendendo a câmera nela. Como o polígono do desenho é uma entidade, a
+    // tela travava nele ao fechar a área.
+    viewer.trackedEntityChanged.addEventListener(() => {
+      if (viewer.trackedEntity) viewer.trackedEntity = undefined;
+    });
 
     viewerRef.current = viewer;
     setPronto(true);

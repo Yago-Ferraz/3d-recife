@@ -18,30 +18,44 @@ export default function App() {
   const [modo, setModo] = useState<Modo>("caixas");
 
   const [desenhando, setDesenhando] = useState(false);
+  const [area, setArea] = useState<Poligono>([]);
   const [resumo, setResumo] = useState<ResumoRecorte | null>(null);
   const [analisando, setAnalisando] = useState(false);
 
   const onEstatisticas = useCallback((s: Estatisticas | null) => setStats(s), []);
   const onCarregando = useCallback((b: boolean) => setCarregando(b), []);
   const onSelecionar = useCallback((id: number | null) => setSelecionado(id), []);
+  const onVertices = useCallback((v: Poligono) => setArea(v), []);
 
-  const onDesenhoPronto = useCallback(async (p: Poligono) => {
+  // Duplo clique encerra o desenho, mas não consulta: a busca só sai quando
+  // você clicar em Pesquisar — dá para conferir a área antes.
+  const onFecharArea = useCallback(() => setDesenhando(false), []);
+
+  const desenhar = useCallback(() => {
+    setResumo(null);
+    setSelecionado(null);
+    setArea([]);
+    setDesenhando(true);
+  }, []);
+
+  const cancelar = useCallback(() => {
+    setDesenhando(false);
+    setArea([]);
+    setResumo(null);
+  }, []);
+
+  const pesquisar = useCallback(async () => {
+    if (area.length < 3) return;
     setDesenhando(false);
     setAnalisando(true);
     try {
-      setResumo(await analisarArea(p));
+      setResumo(await analisarArea(area));
     } catch {
       setResumo(null);
     } finally {
       setAnalisando(false);
     }
-  }, []);
-
-  const desenhar = useCallback(() => {
-    setResumo(null);
-    setSelecionado(null);
-    setDesenhando(true);
-  }, []);
+  }, [area]);
 
   return (
     <>
@@ -54,7 +68,8 @@ export default function App() {
         onSelecionar={onSelecionar}
         camadaBase={camadaBase}
         desenhando={desenhando}
-        onDesenhoPronto={onDesenhoPronto}
+        onFecharArea={onFecharArea}
+        onVertices={onVertices}
       />
       <Painel
         mostrar={mostrar}
@@ -68,8 +83,11 @@ export default function App() {
         modo={modo}
         onModo={setModo}
         desenhando={desenhando}
+        vertices={area.length}
+        temArea={area.length > 0}
         onDesenhar={desenhar}
-        onCancelarDesenho={() => setDesenhando(false)}
+        onCancelarDesenho={cancelar}
+        onPesquisar={pesquisar}
       />
       {selecionado !== null && (
         <Detalhes key={selecionado} id={selecionado} onFechar={() => setSelecionado(null)} />

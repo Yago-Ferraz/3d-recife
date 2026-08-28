@@ -22,8 +22,11 @@ interface Props {
   modo: Modo;
   onModo: (m: Modo) => void;
   desenhando: boolean;
+  vertices: number;
+  temArea: boolean;
   onDesenhar: () => void;
   onCancelarDesenho: () => void;
+  onPesquisar: () => void;
 }
 
 export function Painel({
@@ -38,8 +41,11 @@ export function Painel({
   modo,
   onModo,
   desenhando,
+  vertices,
+  temArea,
   onDesenhar,
   onCancelarDesenho,
+  onPesquisar,
 }: Props) {
   return (
     <aside className="painel">
@@ -103,14 +109,28 @@ export function Painel({
 
         <div className="grupo">
           <span className="rotulo">Analisar área</span>
-          {desenhando ? (
+          {desenhando || temArea ? (
             <>
               <p className="aviso pequeno">
-                Clique no mapa para marcar os cantos. Clique duplo fecha a área.
+                {desenhando
+                  ? vertices < 3
+                    ? `Clique no mapa para marcar os cantos (${vertices}/3 mínimo).`
+                    : `${vertices} pontos. Clique duplo fecha a área.`
+                  : `Área com ${vertices} pontos pronta.`}
               </p>
-              <button type="button" className="opcao largo" onClick={onCancelarDesenho}>
-                Cancelar
-              </button>
+              <div className="opcoes">
+                <button
+                  type="button"
+                  className="opcao principal"
+                  onClick={onPesquisar}
+                  disabled={vertices < 3}
+                >
+                  Pesquisar
+                </button>
+                <button type="button" className="opcao" onClick={onCancelarDesenho}>
+                  Cancelar
+                </button>
+              </div>
             </>
           ) : (
             <button type="button" className="opcao largo" onClick={onDesenhar}>
