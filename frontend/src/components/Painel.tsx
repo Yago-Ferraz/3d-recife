@@ -25,6 +25,8 @@ interface Props {
   fonte: Fonte;
   onFonte: (f: Fonte) => void;
   statsTiles: EstatisticasTiles | null;
+  detalhe: number;
+  onDetalhe: (d: number) => void;
   desenhando: boolean;
   vertices: number;
   temArea: boolean;
@@ -47,6 +49,8 @@ export function Painel({
   fonte,
   onFonte,
   statsTiles,
+  detalhe,
+  onDetalhe,
   desenhando,
   vertices,
   temArea,
@@ -79,6 +83,19 @@ export function Painel({
           <input type="checkbox" checked={mostrar} onChange={(e) => onMostrar(e.target.checked)} />
           <span>Mostrar edificações</span>
         </label>
+
+        {fonte === "tiles3d" && (
+          <div className="grupo">
+            <span className="rotulo">Detalhe dos tiles</span>
+            <select value={detalhe} onChange={(e) => onDetalhe(Number(e.target.value))}>
+              <option value={8}>Máximo (pesado)</option>
+              <option value={16}>Alto</option>
+              <option value={32}>Equilibrado</option>
+              <option value={64}>Leve</option>
+              <option value={128}>Mínimo (rápido)</option>
+            </select>
+          </div>
+        )}
 
         <div className="grupo">
           <span className="rotulo">Detalhe</span>

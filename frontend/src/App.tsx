@@ -19,6 +19,7 @@ export default function App() {
   const [camadaBase, setCamadaBase] = useState(CAMADA_PADRAO.id);
   const [modo, setModo] = useState<Modo>("caixas");
   const [fonte, setFonte] = useState<Fonte>("postgis");
+  const [detalhe, setDetalhe] = useState(32);
   const [statsTiles, setStatsTiles] = useState<EstatisticasTiles | null>(null);
 
   const [desenhando, setDesenhando] = useState(false);
@@ -78,6 +79,7 @@ export default function App() {
         onSelecionar={onSelecionar}
         camadaBase={camadaBase}
         fonte={fonte}
+        detalhe={detalhe}
         onEstatisticasTiles={onEstatisticasTiles}
         desenhando={desenhando}
         limparDesenho={limpezas}
@@ -98,6 +100,8 @@ export default function App() {
         fonte={fonte}
         onFonte={setFonte}
         statsTiles={statsTiles}
+        detalhe={detalhe}
+        onDetalhe={setDetalhe}
         desenhando={desenhando}
         vertices={area.length}
         temArea={area.length > 0}

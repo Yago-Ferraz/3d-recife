@@ -15,6 +15,7 @@ interface Props {
   onSelecionar: (id: number | null) => void;
   camadaBase: string;
   fonte: Fonte;
+  detalhe: number;
   onEstatisticasTiles: (s: EstatisticasTiles | null) => void;
   desenhando: boolean;
   limparDesenho: number;
@@ -52,6 +53,7 @@ export function Mapa(props: Props) {
     viewerRef,
     pronto,
     props.mostrarEdificacoes && props.fonte === "tiles3d",
+    props.detalhe,
     props.onEstatisticasTiles,
   );
 

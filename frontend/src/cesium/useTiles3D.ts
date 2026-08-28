@@ -20,6 +20,7 @@ export function useTiles3D(
   viewerRef: React.RefObject<Cesium.Viewer | null>,
   pronto: boolean,
   ativo: boolean,
+  detalhe: number,
   onEstatisticas: (s: EstatisticasTiles | null) => void,
 ) {
   const tilesetRef = useRef<Cesium.Cesium3DTileset | null>(null);
@@ -27,6 +28,13 @@ export function useTiles3D(
   useEffect(() => {
     aviso.current = onEstatisticas;
   }, [onEstatisticas]);
+
+  // O detalhe entra por ref na criação: mudá-lo NÃO deve recarregar o tileset,
+  // só ajustar a propriedade (ver o efeito no fim do hook).
+  const detalheRef = useRef(detalhe);
+  useEffect(() => {
+    detalheRef.current = detalhe;
+  }, [detalhe]);
 
   useEffect(() => {
     const viewer = viewerRef.current;
@@ -46,10 +54,37 @@ export function useTiles3D(
           "/tiles/edificacoes/tileset.json",
           {
             // Quanto maior, menos detalhe o Cesium exige — e menos tiles baixa.
-            // 16 é o padrão; valores altos aliviam a rede às custas de nitidez.
-            maximumScreenSpaceError: 16,
-            // Teto de memória do cache de tiles, em MB.
-            cacheBytes: 256 * 1024 * 1024,
+            // 16 é o padrão; 32 corta o volume pela metade sem perda perceptível
+            // em cena urbana de caixas simples.
+            maximumScreenSpaceError: detalheRef.current,
+
+            // Teto do cache. Baixo de propósito: o tileset usa refinamento ADD,
+            // em que os filhos SOMAM aos pais em vez de substituí-los. Sem um
+            // teto apertado, a geometria se acumula e a cena vai travando
+            // conforme você navega.
+            cacheBytes: 96 * 1024 * 1024,
+            maximumCacheOverflowBytes: 32 * 1024 * 1024,
+
+            // Reduz a exigência de detalhe para tiles distantes da câmera.
+            // É o que evita carregar o outro lado da cidade em detalhe máximo.
+            dynamicScreenSpaceError: true,
+            dynamicScreenSpaceErrorDensity: 0.0025,
+            dynamicScreenSpaceErrorFactor: 8,
+
+            // Detalhe menor fora do centro da tela, onde o olho não repara.
+            foveatedScreenSpaceError: true,
+            foveatedConeSize: 0.2,
+
+            // Pula níveis intermediários: vai direto ao detalhe necessário em
+            // vez de carregar toda a cadeia até lá.
+            skipLevelOfDetail: true,
+            baseScreenSpaceError: 1024,
+            skipScreenSpaceErrorFactor: 16,
+            skipLevels: 1,
+
+            // Não pré-carrega o que está fora de vista.
+            preloadWhenHidden: false,
+            preferLeaves: true,
           },
         );
         if (cancelado || v.isDestroyed()) return;
@@ -103,6 +138,13 @@ export function useTiles3D(
       tilesetRef.current = null;
     };
   }, [viewerRef, pronto, ativo]);
+
+  // Trocar o detalhe não exige recarregar o tileset — é só uma propriedade que
+  // o Cesium relê no próximo quadro.
+  useEffect(() => {
+    const t = tilesetRef.current;
+    if (t) t.maximumScreenSpaceError = detalhe;
+  }, [detalhe]);
 
   return tilesetRef;
 }
