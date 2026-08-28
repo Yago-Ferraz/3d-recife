@@ -17,6 +17,13 @@
       "atribuicao": "Prefeitura do Recife / SEINFRA / EMPREL",
       "verificar_ssl": false,
       "_nota_ssl": "O certificado de alguns domínios da PCR não valida em cliente padrão. Verificação desligada apenas para este portal."
+    },
+    "recife_iptu": {
+      "nome": "Portal de Dados Abertos do Recife — IPTU",
+      "api": "https://dados.recife.pe.gov.br/api/3/action/package_show",
+      "licenca": "ODbL — Open Database License",
+      "atribuicao": "Prefeitura do Recife / EMPREL",
+      "verificar_ssl": false
     }
   },
   "recursos": [
@@ -87,6 +94,29 @@
       "fase": 7,
       "obrigatorio": false,
       "descricao": "Rios, riachos e lagoas — opcional, para desenhar a água em 3D ou para análise de alagamento"
+    },
+    {
+      "apelido": "iptu",
+      "portal": "recife_iptu",
+      "dataset": "imposto-predial-e-territorial-urbano-iptu",
+      "resource_id": "9a847338-92a6-4b74-b3e8-c8f8b57aff2d",
+      "arquivo": "iptu-2026.csv",
+      "bytes": 128423063,
+      "fase": 7,
+      "obrigatorio": true,
+      "descricao": "Cadastro do IPTU 2026: uso do imóvel, ano da construção, pavimentos, padrão construtivo e valores",
+      "nota": "SEM geometria e SEM chave cadastral (o número do contribuinte vem criptografado por anonimização). Geolocaliza pelo campo 'Código Logradouro', cruzando com a camada de trechos de logradouro."
+    },
+    {
+      "apelido": "logradouros",
+      "portal": "recife",
+      "dataset": "area-urbana",
+      "resource_id": "6be90377-7b6d-483c-9b58-f7f34401ee6a",
+      "arquivo": "trechos-de-logradouros.geojson",
+      "bytes": 14500000,
+      "fase": 7,
+      "obrigatorio": true,
+      "descricao": "Trechos de logradouro georreferenciados — dá coordenada ao IPTU, que só tem endereço em texto"
     }
   ],
   "manuais": [

@@ -92,6 +92,11 @@ cotas:            ## Amostra o MDT sob cada footprint e desfaz a base plana
 	docker compose exec web python /pipeline/09_cotas.py
 	docker compose exec -e PGPASSWORD=recife web psql -h db -U recife -d recife -f /pipeline/10_aplicar_cotas.sql
 
+iptu:             ## Baixa e importa o cadastro do IPTU (uso, ano, valores)
+	python pipeline/ingestor.py --apelido iptu --apelido logradouros
+	docker compose exec web bash /pipeline/12_importar_iptu.sh
+	docker compose exec -e PGPASSWORD=recife web psql -h db -U recife -d recife -f /pipeline/13_iptu_view.sql
+
 tiles-terreno:    ## Gera os ladrilhos de relevo para o Cesium
 	docker compose --profile ferramentas run --rm ctb bash /pipeline/11_tiles_terreno.sh
 
@@ -101,4 +106,4 @@ relevo: terreno cotas tiles-terreno   ## MDT -> cotas corrigidas -> relevo na te
 pipeline: dados importar transformar   ## Roda o pipeline inteiro
 	@echo "Pipeline concluido. Para o relevo (opcional): make relevo"
 
-.PHONY: dados importar transformar terreno cotas tiles-terreno relevo pipeline
+.PHONY: dados importar transformar terreno cotas tiles-terreno relevo iptu pipeline
