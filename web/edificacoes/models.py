@@ -257,3 +257,108 @@ class Iptu(models.Model):
 
     def __str__(self):
         return f"{self.logradouro}, {self.numero} — {self.uso}"
+
+
+class Bairro(models.Model):
+    """
+    Bairros do Recife, lidos da view `bairros`.
+
+    Não é dado descartável como os demais staging: alimenta o join espacial que
+    preenche o campo `bairro` das edificações, e serve para recorte e agregação.
+    """
+
+    id = models.IntegerField(primary_key=True)
+    codigo = models.IntegerField(null=True, verbose_name="Código do bairro")
+    nome = models.CharField(max_length=100, db_index=True)
+    rpa = models.IntegerField(
+        null=True,
+        verbose_name="RPA",
+        help_text="Região Político-Administrativa. O Recife tem 6.",
+    )
+    microrregiao = models.IntegerField(null=True)
+    area_m2 = models.FloatField(null=True, verbose_name="Área (m²)")
+    geom = models.MultiPolygonField(srid=4326, null=True)
+
+    class Meta:
+        managed = False
+        db_table = "bairros"
+        verbose_name = "Bairro"
+        verbose_name_plural = "Bairros"
+        ordering = ["nome"]
+
+    def __str__(self):
+        return self.nome
+
+
+class StagingEdificacao3D(models.Model):
+    """
+    Base "Edificações 3D" como veio da Prefeitura, sem transformação.
+
+    Existe para auditoria: comparar o bruto com a tabela final prova que nada se
+    perdeu na importação. Foi assim que os 414 pavimentos fantasma apareceram.
+
+    Os nomes de campo são os da origem, de propósito — inclusive `mds`, que
+    apesar do nome é a ALTURA do prédio, não um modelo de superfície.
+    """
+
+    fid = models.IntegerField(primary_key=True)
+    objectid = models.IntegerField(null=True)
+    dsqfl = models.CharField(max_length=20, null=True, db_index=True)
+    cedifnum = models.FloatField(null=True)
+    mdt = models.FloatField(null=True, verbose_name="MDT — cota do terreno")
+    mde = models.FloatField(null=True, verbose_name="MDE — cota do topo")
+    mds = models.FloatField(null=True, verbose_name="MDS — altura do prédio (não é superfície)")
+    geom = models.MultiPolygonField(srid=4326, dim=3, null=True)
+
+    class Meta:
+        managed = False
+        db_table = "staging_edif3d"
+        verbose_name = "Staging: Edificação 3D"
+        verbose_name_plural = "Staging: Edificações 3D"
+
+    def __str__(self):
+        return f"{self.objectid} ({self.dsqfl})"
+
+
+class StagingPavimento(models.Model):
+    """Camada de pavimentos como veio da Prefeitura — um registro por andar."""
+
+    fid = models.IntegerField(primary_key=True)
+    objectid = models.IntegerField(null=True)
+    dsqfl = models.CharField(max_length=20, null=True, db_index=True)
+    layer = models.CharField(
+        max_length=60,
+        null=True,
+        verbose_name="Camada",
+        help_text="1_Pavimento, Telheiro, Guarita, Base_de_Predio… nem tudo é andar.",
+    )
+    pavimento = models.IntegerField(null=True, verbose_name="Número do andar")
+    qtarea_tipo = models.FloatField(null=True, verbose_name="Área do pavimento (m²)")
+    geom = models.MultiPolygonField(srid=4326, null=True)
+
+    class Meta:
+        managed = False
+        db_table = "staging_edif_pav"
+        verbose_name = "Staging: Pavimento"
+        verbose_name_plural = "Staging: Pavimentos"
+
+    def __str__(self):
+        return f"{self.dsqfl} — {self.layer}"
+
+
+class StagingLote(models.Model):
+    """Área construída por lote, com o endereço completo. Junta pela chave DSQFL."""
+
+    fid = models.IntegerField(primary_key=True)
+    dsqfl = models.CharField(max_length=20, null=True, db_index=True)
+    nmendcomp = models.CharField(max_length=250, null=True, verbose_name="Endereço completo")
+    geom = models.MultiPolygonField(srid=4326, null=True)
+
+    class Meta:
+        managed = False
+        db_table = "staging_edif_lotes"
+        verbose_name = "Staging: Lote"
+        verbose_name_plural = "Staging: Lotes"
+
+    def __str__(self):
+        return f"{self.dsqfl} — {self.nmendcomp}"

@@ -1,6 +1,7 @@
 from django.contrib.gis import admin
 
-from .models import Edificacao, Iptu
+from .models import (Bairro, Edificacao, Iptu, StagingEdificacao3D,
+                     StagingLote, StagingPavimento)
 
 
 @admin.register(Edificacao)
@@ -61,3 +62,46 @@ class IptuAdmin(admin.GISModelAdmin):
 
     def has_delete_permission(self, request, obj=None):
         return False
+
+
+@admin.register(Bairro)
+class BairroAdmin(admin.GISModelAdmin):
+    list_display = ("nome", "codigo", "rpa", "microrregiao", "area_m2")
+    list_filter = ("rpa",)
+    search_fields = ("nome",)
+    ordering = ("nome",)
+
+
+class SomenteLeitura(admin.GISModelAdmin):
+    """Base para as tabelas de staging: o pipeline recarrega tudo, editar não faria sentido."""
+
+    list_per_page = 50
+    show_full_result_count = False
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(StagingEdificacao3D)
+class StagingEdificacao3DAdmin(SomenteLeitura):
+    list_display = ("objectid", "dsqfl", "mdt", "mde", "mds")
+    search_fields = ("objectid", "dsqfl")
+
+
+@admin.register(StagingPavimento)
+class StagingPavimentoAdmin(SomenteLeitura):
+    list_display = ("objectid", "dsqfl", "layer", "pavimento", "qtarea_tipo")
+    list_filter = ("layer",)
+    search_fields = ("dsqfl",)
+
+
+@admin.register(StagingLote)
+class StagingLoteAdmin(SomenteLeitura):
+    list_display = ("fid", "dsqfl", "nmendcomp")
+    search_fields = ("dsqfl", "nmendcomp")
