@@ -1,6 +1,7 @@
 import { useMemo, useRef } from "react";
 import { useCamadaBase } from "../cesium/useCamadaBase";
 import { useCesiumViewer } from "../cesium/useCesiumViewer";
+import { useDesenho, type Poligono } from "../cesium/useDesenho";
 import { useEdificacoes, type Estatisticas, type Modo } from "../cesium/useEdificacoes";
 import { useSelecao } from "../cesium/useSelecao";
 
@@ -12,6 +13,8 @@ interface Props {
   onCarregando: (b: boolean) => void;
   onSelecionar: (id: number | null) => void;
   camadaBase: string;
+  desenhando: boolean;
+  onDesenhoPronto: (p: Poligono) => void;
 }
 
 export function Mapa(props: Props) {
@@ -32,6 +35,7 @@ export function Mapa(props: Props) {
   useCamadaBase(viewerRef, pronto, props.camadaBase);
   useEdificacoes(viewerRef, pronto, opcoes);
   useSelecao(viewerRef, pronto, props.onSelecionar);
+  useDesenho(viewerRef, pronto, props.desenhando, props.onDesenhoPronto);
 
   return <div ref={container} className="mapa" />;
 }

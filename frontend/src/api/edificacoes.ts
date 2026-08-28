@@ -52,3 +52,40 @@ export async function buscarPavimentos(bbox: Bbox, limite = 8000, signal?: Abort
   if (!r.ok) throw new Error(`pavimentos ${r.status}`);
   return (await r.json()) as RespostaPavimentos;
 }
+
+export interface ResumoRecorte {
+  area_km2: number;
+  edificacoes: {
+    total: number;
+    area_construida: number | null;
+    altura_media: number | null;
+    altura_maxima: number | null;
+    altura_mediana: number | null;
+    acima_de_30m: number;
+    pct_cadastrado: number | null;
+    declividade: number | null;
+  };
+  iptu: {
+    total: number;
+    ano_mediano: number | null;
+    ano_mais_antigo: number | null;
+    valor_m2_medio: number | null;
+    area_media: number | null;
+    usos: Array<{ uso: string; n: number }> | null;
+    padroes: Array<{ padrao: string; n: number }> | null;
+    por_decada: Array<{ decada: number; n: number }> | null;
+  };
+  erro?: string;
+}
+
+export async function analisarArea(coordenadas: [number, number][], signal?: AbortSignal) {
+  // GeoJSON exige o anel fechado: primeiro ponto repetido no fim.
+  const anel = [...coordenadas, coordenadas[0]];
+  const r = await fetch("/api/recorte/", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ geometry: { type: "Polygon", coordinates: [anel] } }),
+    signal,
+  });
+  return (await r.json()) as ResumoRecorte;
+}

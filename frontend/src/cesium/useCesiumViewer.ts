@@ -42,6 +42,12 @@ export function useCesiumViewer(container: RefObject<HTMLDivElement | null>) {
       orientation: { heading: 0, pitch: Cesium.Math.toRadians(-35), roll: 0 },
     });
 
+    // Por padrão o duplo clique voa até o objeto. Como ele fecha o polígono na
+    // ferramenta de recorte, a câmera saltaria junto.
+    viewer.screenSpaceEventHandler.removeInputAction(
+      Cesium.ScreenSpaceEventType.LEFT_DOUBLE_CLICK,
+    );
+
     viewerRef.current = viewer;
     setPronto(true);
 

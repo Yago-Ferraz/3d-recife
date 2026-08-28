@@ -10,14 +10,14 @@ from rest_framework.decorators import api_view
 # IPTU é aproximada e só 22% cai dentro do footprint certo. Agregadas, cada uma
 # descreve a mesma vizinhança por um ângulo diferente.
 SQL = """
-WITH area AS (SELECT ST_SetSRID(ST_GeomFromGeoJSON(%s), 4326) AS g),
-edif AS (
+WITH area AS MATERIALIZED (SELECT ST_SetSRID(ST_GeomFromGeoJSON(%s), 4326) AS g),
+edif AS MATERIALIZED (
     SELECT e.altura_m, e.area_m2, e.pavimentos, e.declividade_pct,
            length(e.dsqfl) = 14 AS cadastrado
     FROM edificacoes_edificacao e, area
     WHERE e.geom && area.g AND ST_Intersects(e.geom, area.g)
 ),
-fisc AS (
+fisc AS MATERIALIZED (
     SELECT i.uso, i.ano_construcao, i.padrao,
            i.valor_m2_construcao, i.area_construida
     FROM iptu i, area

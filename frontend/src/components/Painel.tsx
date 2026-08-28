@@ -21,6 +21,9 @@ interface Props {
   onCamadaBase: (id: string) => void;
   modo: Modo;
   onModo: (m: Modo) => void;
+  desenhando: boolean;
+  onDesenhar: () => void;
+  onCancelarDesenho: () => void;
 }
 
 export function Painel({
@@ -34,6 +37,9 @@ export function Painel({
   onCamadaBase,
   modo,
   onModo,
+  desenhando,
+  onDesenhar,
+  onCancelarDesenho,
 }: Props) {
   return (
     <aside className="painel">
@@ -94,6 +100,24 @@ export function Painel({
           </div>
         </div>
 
+
+        <div className="grupo">
+          <span className="rotulo">Analisar área</span>
+          {desenhando ? (
+            <>
+              <p className="aviso pequeno">
+                Clique no mapa para marcar os cantos. Clique duplo fecha a área.
+              </p>
+              <button type="button" className="opcao largo" onClick={onCancelarDesenho}>
+                Cancelar
+              </button>
+            </>
+          ) : (
+            <button type="button" className="opcao largo" onClick={onDesenhar}>
+              Desenhar polígono
+            </button>
+          )}
+        </div>
 
         <div className="grupo">
           <span className="rotulo">Limite por consulta</span>

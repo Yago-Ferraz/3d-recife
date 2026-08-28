@@ -1,0 +1,109 @@
+import * as Cesium from "cesium";
+import { useCallback, useEffect, useRef, useState } from "react";
+
+export type Poligono = [number, number][];
+
+/**
+ * Desenho de polígono no mapa.
+ *
+ * Clique acrescenta vértice, duplo clique fecha. Enquanto desenha, a área é
+ * mostrada em tempo real com um CallbackProperty — sem ele, cada vértice novo
+ * exigiria recriar a entidade.
+ */
+export function useDesenho(
+  viewerRef: React.RefObject<Cesium.Viewer | null>,
+  pronto: boolean,
+  desenhando: boolean,
+  onConcluir: (p: Poligono) => void,
+) {
+  const [vertices, setVertices] = useState<Poligono>([]);
+
+  const pontos = useRef<Poligono>([]);
+  const entidade = useRef<Cesium.Entity | null>(null);
+  const aviso = useRef(onConcluir);
+  useEffect(() => {
+    aviso.current = onConcluir;
+  }, [onConcluir]);
+
+  const limpar = useCallback(() => {
+    const viewer = viewerRef.current;
+    if (entidade.current && viewer && !viewer.isDestroyed()) {
+      viewer.entities.remove(entidade.current);
+    }
+    entidade.current = null;
+    pontos.current = [];
+    setVertices([]);
+  }, [viewerRef]);
+
+  useEffect(() => {
+    const viewer = viewerRef.current;
+    if (!pronto || !viewer || viewer.isDestroyed() || !desenhando) return;
+
+    // Começa limpo: o polígono anterior sai de cena quando um novo é iniciado.
+    limpar();
+
+    const handler = new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas);
+
+    function coordenada(posicao: Cesium.Cartesian2): [number, number] | null {
+      const v = viewerRef.current;
+      if (!v) return null;
+      // pickEllipsoid e não pickPosition: queremos o ponto no chão, não no
+      // telhado do prédio que estiver na frente.
+      const cart = v.camera.pickEllipsoid(posicao, v.scene.globe.ellipsoid);
+      if (!cart) return null;
+      const c = Cesium.Cartographic.fromCartesian(cart);
+      return [Cesium.Math.toDegrees(c.longitude), Cesium.Math.toDegrees(c.latitude)];
+    }
+
+    handler.setInputAction((mov: Cesium.ScreenSpaceEventHandler.PositionedEvent) => {
+      const p = coordenada(mov.position);
+      if (!p) return;
+
+      pontos.current = [...pontos.current, p];
+      setVertices(pontos.current);
+
+      if (!entidade.current) {
+        entidade.current = viewer.entities.add({
+          polygon: {
+            // CallbackProperty: o Cesium relê a cada quadro, então o polígono
+            // acompanha os cliques sem recriar a entidade.
+            hierarchy: new Cesium.CallbackProperty(
+              () =>
+                new Cesium.PolygonHierarchy(
+                  Cesium.Cartesian3.fromDegreesArray(pontos.current.flat()),
+                ),
+              false,
+            ),
+            material: Cesium.Color.fromCssColorString("#ff6b35").withAlpha(0.25),
+            outline: false,
+          },
+          polyline: {
+            positions: new Cesium.CallbackProperty(() => {
+              const ps = pontos.current;
+              if (ps.length < 2) return [];
+              return Cesium.Cartesian3.fromDegreesArray([...ps, ps[0]].flat());
+            }, false),
+            width: 2,
+            material: Cesium.Color.fromCssColorString("#ff6b35"),
+            clampToGround: true,
+          },
+        });
+      }
+    }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
+
+    handler.setInputAction(() => {
+      // Precisa de 3 vértices para haver área. O duplo clique também dispara
+      // dois LEFT_CLICK antes, então o último ponto vem duplicado — descartado.
+      const ps = pontos.current.slice(0, -1);
+      if (ps.length >= 3) {
+        pontos.current = ps;
+        setVertices(ps);
+        aviso.current(ps);
+      }
+    }, Cesium.ScreenSpaceEventType.LEFT_DOUBLE_CLICK);
+
+    return () => handler.destroy();
+  }, [viewerRef, pronto, desenhando, limpar]);
+
+  return { vertices, limpar };
+}
