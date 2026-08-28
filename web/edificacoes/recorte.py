@@ -57,7 +57,7 @@ SELECT jsonb_build_object(
       -- 'peso_terreno' foi retirado: em apartamento, area_terreno é o terreno
       -- INTEIRO do condomínio (média de 2.979 m² em Boa Viagem), não a fração
       -- ideal da unidade. Multiplicar pelo valor do m² inflava o resultado para
-      -- 99,7%. Precisaria da fração ideal, que a base não expõe de forma usável.
+      -- 99,7pct. Precisaria da fração ideal, que a base não expõe de forma usável.
       'valor_estoque',    ROUND(SUM(valor_total)::numeric),
       'construidos_10a',  count(*) FILTER (WHERE ano_construcao >= EXTRACT(YEAR FROM now()) - 10),
       'valor_por_padrao', (SELECT jsonb_agg(v) FROM (
