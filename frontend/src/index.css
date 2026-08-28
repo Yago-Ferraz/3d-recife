@@ -357,11 +357,7 @@ body,
   text-transform: uppercase;
 }
 
-.decadas {
-  margin-top: 16px;
-}
-
-.decadas .barras {
+.barras {
   display: flex;
   align-items: flex-end;
   gap: 3px;
@@ -369,7 +365,7 @@ body,
   margin-top: 6px;
 }
 
-.decadas .barras > div {
+.barras > div {
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -378,14 +374,14 @@ body,
   height: 100%;
 }
 
-.decadas i {
+.barras i {
   width: 100%;
   min-height: 2px;
   border-radius: 2px 2px 0 0;
   background: #1f6feb;
 }
 
-.decadas small {
+.barras small {
   margin-top: 3px;
   font-size: 9px;
   color: #6e7681;
@@ -410,4 +406,155 @@ body,
   border-color: #30363d;
   background: transparent;
   color: #6e7681;
+}
+
+/* ---- Cartões de destaque do recorte ---- */
+.cartoes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.cartoes > div {
+  padding: 10px;
+  border: 1px solid #21262d;
+  border-radius: 8px;
+  background: #0f1420;
+}
+
+.cartoes strong {
+  display: block;
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+  color: #8ecae6;
+}
+
+.cartoes strong em {
+  font-size: 12px;
+  font-style: normal;
+  color: #6e7681;
+}
+
+.cartoes span {
+  font-size: 10px;
+  color: #8b949e;
+}
+
+/* ---- Distribuição em barras horizontais ---- */
+.distribuicao {
+  margin-top: 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.distribuicao li {
+  margin-bottom: 8px;
+}
+
+.distribuicao .linha {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: #c9d1d9;
+}
+
+.distribuicao .linha span::first-letter {
+  text-transform: uppercase;
+}
+
+.distribuicao .linha b {
+  font-variant-numeric: tabular-nums;
+  color: #8b949e;
+}
+
+.distribuicao i {
+  display: block;
+  height: 4px;
+  margin-top: 3px;
+  border-radius: 2px;
+  background: #1f6feb;
+}
+
+/* ---- Faixa de preço ---- */
+.faixa {
+  margin-top: 16px;
+}
+
+.faixa .escala {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: #c9d1d9;
+}
+
+.faixa .escala i {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #1f6feb, #7ee787);
+}
+
+.faixa small {
+  display: block;
+  margin-top: 4px;
+  font-size: 10px;
+  color: #6e7681;
+}
+
+.recorte .alerta dt,
+.recorte .alerta dd {
+  color: #f0883e;
+}
+
+.legenda-barras {
+  margin-top: 6px;
+  font-size: 10px;
+  color: #6e7681;
+}
+
+.recorte dl.compacta {
+  margin-top: 10px;
+}
+
+.recorte dl.compacta dd em {
+  font-size: 10px;
+  font-style: normal;
+  color: #6e7681;
+}
+
+/* ---- Série de valor por década ---- */
+.serie {
+  margin-top: 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.serie li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 0;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.serie span {
+  width: 32px;
+  color: #8b949e;
+}
+
+.serie i {
+  height: 8px;
+  min-width: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #1f6feb, #58a6ff);
+}
+
+.serie b {
+  margin-left: auto;
+  color: #c9d1d9;
 }

@@ -41,6 +41,15 @@ export function useDesenho(
 
     const handler = new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas);
 
+    // O zoom por duplo clique vive no controlador de câmera, não no handler de
+    // eventos. Desligado só enquanto se desenha — fora daí ele é útil.
+    const controlador = viewer.scene.screenSpaceCameraController;
+    const zoomOriginal = controlador.zoomEventTypes;
+    controlador.zoomEventTypes = [
+      Cesium.CameraEventType.WHEEL,
+      Cesium.CameraEventType.PINCH,
+    ];
+
     function coordenada(posicao: Cesium.Cartesian2): [number, number] | null {
       const v = viewerRef.current;
       if (!v) return null;
@@ -104,7 +113,10 @@ export function useDesenho(
       }
     }, Cesium.ScreenSpaceEventType.LEFT_DOUBLE_CLICK);
 
-    return () => handler.destroy();
+    return () => {
+      controlador.zoomEventTypes = zoomOriginal;
+      handler.destroy();
+    };
   }, [viewerRef, pronto, desenhando]);
 
   return { vertices, limpar };
