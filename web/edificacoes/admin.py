@@ -1,6 +1,6 @@
 from django.contrib.gis import admin
 
-from .models import Edificacao
+from .models import Edificacao, Iptu
 
 
 @admin.register(Edificacao)
@@ -40,3 +40,24 @@ class EdificacaoAdmin(admin.GISModelAdmin):
     # silenciosa que a próxima carga apagaria sem avisar.
     readonly_fields = ("objectid", "dsqfl", "cedifnum", "fonte",
                        "altura_m", "cota_terreno", "cota_topo", "area_m2")
+
+
+@admin.register(Iptu)
+class IptuAdmin(admin.GISModelAdmin):
+    list_display = ("id", "logradouro", "numero", "bairro", "uso", "ano_construcao",
+                    "area_construida", "valor_m2_construcao")
+    list_filter = ("uso", "padrao", "bairro")
+    search_fields = ("logradouro", "bairro", "cep")
+    list_per_page = 50
+    show_full_result_count = False
+
+    # A view é recarregada pelo pipeline; editar aqui não faria sentido e a
+    # próxima carga apagaria a alteração.
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False

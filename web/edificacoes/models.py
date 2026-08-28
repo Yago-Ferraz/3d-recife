@@ -185,3 +185,75 @@ class Pavimento(models.Model):
 
     def __str__(self):
         return f"{self.dsqfl} — andar {self.pavimento}"
+
+
+class Iptu(models.Model):
+    """
+    Cadastro do IPTU, lido da view `iptu`.
+
+    managed = False: o Django lê, mas não cria nem altera a tabela. Quem manda no
+    schema é o pipeline (`make iptu`), que recarrega a base inteira a cada
+    execução. Sem isso, o `makemigrations` tentaria criar uma tabela que já existe.
+    """
+
+    id = models.IntegerField(primary_key=True)
+    cod_logradouro = models.IntegerField(
+        null=True,
+        verbose_name="Código do logradouro",
+        help_text="Identificador da rua no cadastro municipal.",
+    )
+    logradouro = models.CharField(max_length=200, null=True)
+    numero = models.IntegerField(null=True)
+    bairro = models.CharField(max_length=100, null=True, db_index=True)
+    cep = models.IntegerField(null=True)
+
+    uso = models.CharField(
+        max_length=60,
+        null=True,
+        verbose_name="Uso do imóvel",
+        help_text="Residencial ou comercial. É o campo que a base de edificações "
+                  "não tem — por isso o IPTU entrou no projeto.",
+    )
+    padrao = models.CharField(max_length=40, null=True, verbose_name="Padrão construtivo")
+    tipo_construcao = models.CharField(max_length=60, null=True)
+    estrutura = models.CharField(max_length=60, null=True)
+    empreendimento = models.CharField(max_length=60, null=True)
+
+    ano_construcao = models.IntegerField(
+        null=True,
+        db_index=True,
+        verbose_name="Ano da construção",
+        help_text="Permite datar a ocupação. Os anos 1980 concentram 116 mil "
+                  "imóveis, quase o dobro de qualquer outra década.",
+    )
+    flag_pavimento = models.IntegerField(
+        null=True,
+        verbose_name="Flag de pavimento",
+        help_text="Apesar do nome na origem ('quantidade de pavimentos'), NÃO é "
+                  "contagem de andares: só assume 1 e -1.",
+    )
+
+    area_construida = models.FloatField(null=True, verbose_name="Área construída (m²)")
+    area_terreno = models.FloatField(null=True, verbose_name="Área do terreno (m²)")
+    valor_m2_construcao = models.FloatField(null=True, verbose_name="Valor do m² construído")
+    valor_m2_terreno = models.FloatField(null=True, verbose_name="Valor do m² do terreno")
+    valor_total = models.FloatField(null=True, verbose_name="Valor total estimado")
+    valor_iptu = models.FloatField(null=True, verbose_name="IPTU cobrado")
+
+    geom = models.PointField(
+        srid=4326,
+        null=True,
+        verbose_name="Localização",
+        help_text="Coordenada aproximada: só 22,6% caem dentro do footprint correto. "
+                  "Serve para agregação por área, não para casar imóvel a imóvel.",
+    )
+
+    class Meta:
+        managed = False
+        db_table = "iptu"
+        verbose_name = "Imóvel (IPTU)"
+        verbose_name_plural = "Imóveis (IPTU)"
+        ordering = ["id"]
+
+    def __str__(self):
+        return f"{self.logradouro}, {self.numero} — {self.uso}"
